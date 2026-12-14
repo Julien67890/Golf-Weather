@@ -125,7 +125,7 @@ function valueAt(P,t,limitH){
 }
 
 /* échelle du temps : 10 min, puis l'heure, puis 3 h, puis le jour, de plus en plus compressée */
-const SEG=[[-2,2,126],[2,72,42],[72,168,14],[168,360,4.5]],TOTAL=SEG.reduce((s,[a,b,k])=>s+(b-a)*k,0);
+const SEG=[[-2,2,168],[2,72,42],[72,168,14],[168,360,4.5]],TOTAL=SEG.reduce((s,[a,b,k])=>s+(b-a)*k,0);
 const yOf=h=>{let y=0;for(const [a,b,k] of SEG){if(h<=b)return y+Math.max(0,h-a)*k;y+=(b-a)*k}return y};
 const hOf=y=>{for(const [a,b,k] of SEG){const L=(b-a)*k;if(y<=L)return a+y/k;y-=L}return 360};
 const NOW=Date.now(),HR=36e5;
@@ -157,7 +157,7 @@ async function drawRibbon(){
   await iconReady;const cv=$("rib"),dpr=Math.min(2.5,devicePixelRatio||1),x=cv.getContext("2d");
   cv.width=CW*dpr;cv.height=Math.ceil(TOTAL*dpr);cv.style.height=TOTAL+"px";x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,CW,TOTAL);
   const labels=[];
-  for(let t=Math.ceil((NOW-2*HR)/18e5)*18e5;t<=NOW+2*HR;t+=18e5)if(Math.abs(t-NOW)>12*6e4)labels.push([t,"m"]);
+  for(let t=Math.ceil((NOW-2*HR)/9e5)*9e5;t<=NOW+2*HR;t+=9e5)if(Math.abs(t-NOW)>7*6e4)labels.push([t,"m"]);
   labels.push([NOW,"m"]);
   for(let t=Math.ceil((NOW+2*HR+1)/HR)*HR;t<=NOW+168*HR;t+=HR){const h=+local(t).slice(11,13);if(t<=NOW+72*HR||h%3===0)labels.push([t,"h"])}
   const days=[];for(let t=Math.ceil((NOW-2*HR)/HR)*HR;t<=NOW+361*HR;t+=HR){const l=local(t);if(l.slice(11,13)==="00")days.push(t);if(t>NOW+168*HR&&l.slice(11,13)==="12")labels.push([t,"d"])}
