@@ -159,7 +159,7 @@ async function drawRibbon(){
   await iconReady;const cv=$("rib"),dpr=Math.min(2.5,devicePixelRatio||1),x=cv.getContext("2d");
   cv.width=CW*dpr;cv.height=Math.ceil(TOTAL*dpr);cv.style.height=TOTAL+"px";x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,CW,TOTAL);
   const labels=[];
-  for(let t=Math.ceil((NOW-2*HR)/9e5)*9e5;t<=NOW+2*HR;t+=9e5)if(Math.abs(t-NOW)>7*6e4)labels.push([t,"m"]);
+  for(let t=Math.ceil((NOW-2*HR)/9e5)*9e5;t<=NOW+2*HR;t+=9e5)if(Math.abs(t-NOW)>11*6e4)labels.push([t,"m"]);
   labels.push([NOW,"m"]);
   for(let t=Math.ceil((NOW+2*HR+1)/HR)*HR;t<=NOW+168*HR;t+=HR){const h=+local(t).slice(11,13);if(t<=NOW+72*HR||h%3===0)labels.push([t,"h"])}
   const days=[];for(let t=Math.ceil((NOW-2*HR)/HR)*HR;t<=NOW+361*HR;t+=HR){const l=local(t);if(l.slice(11,13)==="00")days.push(t);if(t>NOW+168*HR&&l.slice(11,13)==="12")labels.push([t,"d"])}
@@ -310,7 +310,7 @@ function layout(){
   const top=document.querySelector("header").offsetHeight-14,bottom=$("days").offsetHeight;document.documentElement.style.setProperty("--dh",bottom+"px");const col=$("col"),hgt=innerHeight-top-bottom;
   Object.assign(col.style,{top:top+"px",height:hgt+"px"});curOff=Math.round(hgt/3);
   $("pad").style.height=curOff+"px";$("rib").style.height=TOTAL+"px";$("pad2").style.height=(hgt-curOff)+"px";$("cur").style.top=(top+curOff)+"px";
-  $("rhide").style.top=(top+8)+"px";Object.assign($("colbg").style,{top:top+"px",height:hgt+"px"});$("sel").style.top=(top+curOff-21)+"px";
+  $("rhide").style.top=(top+22)+"px";Object.assign($("colbg").style,{top:top+"px",height:hgt+"px"});$("sel").style.top=(top+curOff-21)+"px";
 }
 const cwPx=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--cw"))||150;
 let raf=0,snapT=0;$("col").onscroll=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>update(hOf($("col").scrollTop)));
