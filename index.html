@@ -121,7 +121,7 @@ function vote(v){const n={};v.forEach(c=>{const i=kind(c)[0];n[i]=n[i]||{kd:i,n:
 function rows(d,hourlyVars){
   const off=d.utc_offset_seconds*1000,h=d.hourly,x=d.daily,H=[],D=[];
   h.time.forEach((t,i)=>{const T=vals(h,"temperature_2m",i);if(!T.length)return;const R=hourlyVars?vals(h,"precipitation",i+1):[];
-    H.push({t:Date.parse(t+"Z")-off,wind:mean(vals(h,"wind_speed_10m",i)),gust:mean(vals(h,"wind_gusts_10m",i)),dir:circ(vals(h,"wind_direction_10m",i)),temp:mean(T),lo:Math.min(...T),hi:Math.max(...T),n:T.length,rain:mean(R)??0,wet:R.length?R.filter(v=>v>=.1).length/R.length:0,code:vote(vals(h,"weather_code",i))});agree(H.at(-1),.05)});
+    H.push({t:Date.parse(t+"Z")-off,wind:mean(vals(h,"wind_speed_10m",i)),gust:mean(vals(h,"wind_gusts_10m",i)),dir:circ(vals(h,"wind_direction_10m",i)),temp:mean(T),lo:Math.min(...T),hi:Math.max(...T),n:T.length,rain:mean(R)??0,wet:R.length?R.filter(v=>v>=.1).length/R.length:0,code:vote(vals(h,"weather_code",i))});agree(H.at(-1),.1)});
   x.time.forEach((t,i)=>{const T=vals(x,"temperature_2m_max",i);if(!T.length)return;const R=vals(x,"precipitation_sum",i),first=n=>vals(x,n,i)[0];
     D.push({t:Date.parse(t+"T12:00Z")-off,wind:mean(vals(x,"wind_speed_10m_max",i)),gust:mean(vals(x,"wind_gusts_10m_max",i)),dir:circ(vals(x,"wind_direction_10m_dominant",i)),temp:mean(T),lo:Math.min(...T),hi:Math.max(...T),n:T.length,tmin:mean(vals(x,"temperature_2m_min",i)),rain:mean(R)??0,wet:R.length?R.filter(v=>v>=1).length/R.length:0,code:vote(vals(x,"weather_code",i)),day:t,rise:first("sunrise")&&Date.parse(first("sunrise")+"Z")-off,set:first("sunset")&&Date.parse(first("sunset")+"Z")-off,daily:true});agree(D.at(-1),.3)});
   return{H,D};
@@ -176,11 +176,11 @@ function iconAt(c,isNight){const k=kind(c)[0];if(!isNight||!["sun","part","showe
   const body={sun:MOON,part:`<g transform="translate(8 -4) scale(.8)">${MOON}</g>`+CLOUD(6),shower:`<g transform="translate(10 -8) scale(.7)">${MOON}</g>`+CLOUD(-3)+DROPS("#5cc8ff")}[k];
   return`<svg viewBox="0 0 64 64" role="img" aria-label="${kind(c)[1]}">${body}</svg>`}
 /* pictogrammes du pack de design, choisis selon le code météo et la nuit */
-function wname(c,nt){if(c==null)return"cloudy";if(c>=96)return"hail";if(c>=95)return"storm";if(c===65||c===82)return"heavy-rain";
+function wname(c,nt){if(c==null)return"cloudy";if(c===80||c===81)return nt?"shower-night":"shower";if(c>=96)return"hail";if(c>=95)return"storm";if(c===65||c===82)return"heavy-rain";
   if((c>=71&&c<=77)||c===85||c===86)return"snow";if(c>=61)return"rain";if(c>=51)return"drizzle";if(c>=45)return"fog";if(c===3)return"cloudy";if(c>=1)return nt?"cloud-night":"partly-cloudy";return nt?"night":"sun"}
 const ico=(c,nt,cls="")=>`<img${cls?` class="${cls}"`:""} src="assets/icons/${wname(c,nt)}.svg" alt="${kind(c)[1]}">`;
 const IMG={};
-const iconReady=Promise.all(["sun","partly-cloudy","cloudy","night","rain","heavy-rain","storm","hail","snow","fog","drizzle","cloud-night"].map(n=>new Promise(ok=>{const i=new Image();i.onload=i.onerror=ok;i.src=`assets/icons/${n}.svg`;IMG[n]=i})));
+const iconReady=Promise.all(["sun","partly-cloudy","cloudy","night","shower","shower-night","rain","heavy-rain","storm","hail","snow","fog","drizzle","cloud-night"].map(n=>new Promise(ok=>{const i=new Image();i.onload=i.onerror=ok;i.src=`assets/icons/${n}.svg`;IMG[n]=i})));
 
 /* le ruban */
 let P=null;const LIMIT=NOW+168*HR;
