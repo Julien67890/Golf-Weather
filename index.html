@@ -124,6 +124,10 @@ function rows(d,hourlyVars){
     H.push({t:Date.parse(t+"Z")-off,wind:mean(vals(h,"wind_speed_10m",i)),gust:mean(vals(h,"wind_gusts_10m",i)),dir:circ(vals(h,"wind_direction_10m",i)),temp:mean(T),lo:Math.min(...T),hi:Math.max(...T),n:T.length,rain:mean(R)??0,wet:R.length?R.filter(v=>v>=.1).length/R.length:0,code:vote(vals(h,"weather_code",i))});agree(H.at(-1),.1)});
   x.time.forEach((t,i)=>{const T=vals(x,"temperature_2m_max",i);if(!T.length)return;const R=vals(x,"precipitation_sum",i),first=n=>vals(x,n,i)[0];
     D.push({t:Date.parse(t+"T12:00Z")-off,wind:mean(vals(x,"wind_speed_10m_max",i)),gust:mean(vals(x,"wind_gusts_10m_max",i)),dir:circ(vals(x,"wind_direction_10m_dominant",i)),temp:mean(T),lo:Math.min(...T),hi:Math.max(...T),n:T.length,tmin:mean(vals(x,"temperature_2m_min",i)),rain:mean(R)??0,wet:R.length?R.filter(v=>v>=1).length/R.length:0,code:vote(vals(x,"weather_code",i)),day:t,rise:first("sunrise")&&Date.parse(first("sunrise")+"Z")-off,set:first("sunset")&&Date.parse(first("sunset")+"Z")-off,daily:true});agree(D.at(-1),.3)});
+  /* l'icône du jour doit raconter la même chose que ses heures : pluie quasi continue = pluie, pluie par intermittence = averses */
+  if(hourlyVars)for(const d of D){const hs=H.filter(h=>h.t>=d.t-12*36e5&&h.t<d.t+12*36e5);if(hs.length<18)continue;const share=hs.filter(h=>h.rain>=.1).length/hs.length;
+    if(d.code>=80&&d.code<=82&&share>=.6)d.code=d.rain>=10?65:d.rain>=2.5?63:61;
+    else if((d.code===61||d.code===63||d.code===65)&&share<.3)d.code=d.code+19}
   return{H,D};
 }
 /* accord des modèles en % : pluie oui/non (moitié) + écart de température (moitié) */
