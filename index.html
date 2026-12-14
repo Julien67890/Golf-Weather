@@ -74,10 +74,11 @@ const FR=(navigator.language||"en").toLowerCase().startsWith("fr"),LOC=FR?"fr-FR
 const tr=(f,e)=>FR?f:e;
 document.documentElement.lang=FR?"fr":"en";
 let umode=(()=>{try{return localStorage.getItem("gw-units")||"auto"}catch(e){return"auto"}})();if(!["auto","met","imp"].includes(umode))umode="auto";
+let tmode=(()=>{try{return localStorage.getItem("gw-tunits")||"auto"}catch(e){return"auto"}})();if(!["auto","c","f"].includes(tmode))tmode="auto";
 let imp=false,tf=false;
 const US_TZ=/^(America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise|Juneau|Indiana|Kentucky|Menominee|Nome|North_Dakota|Sitka|Yakutat|Adak)|Pacific\/Honolulu)/;
 function countryOf(p){if(p?.cc)return p.cc.toUpperCase();const z=p?.tz||"";if(US_TZ.test(z))return"US";if(z==="Europe/London")return"GB";return/^en-us/i.test(navigator.language||"")?"US":/^en-gb/i.test(navigator.language||"")?"GB":""}
-function setUnits(){const c=countryOf(typeof place!=="undefined"?place:null),auto=c==="US"||c==="GB";imp=umode==="auto"?auto:umode==="imp";tf=c==="US"||(umode==="imp"&&c!=="GB"&&c!=="");
+function setUnits(){const c=countryOf(typeof place!=="undefined"?place:null),auto=c==="US"||c==="GB";imp=umode==="auto"?auto:umode==="imp";tf=tmode==="auto"?(c==="US"||(umode==="imp"&&c!=="GB"&&c!=="")):tmode==="f";
   const b=document.getElementById("un");if(b)b.innerHTML=(umode==="auto"?"<small>AUTO</small>":"")+(imp?"mph":"km/h")}
 const spd=v=>imp?v*0.621371:v,spu=()=>imp?"mph":"km/h";
 const fmtW=v=>v==null?"–":String(Math.round(spd(v)));
@@ -295,7 +296,7 @@ function update(h){
   if(d){dayTxt=d.rain>=1?`💧 ${fmt(d.rain,1)} mm`+(d.wet<.8?` · ${Math.round(d.wet*KEYS.length)}/${KEYS.length} ${tr("modèles","models")}`:""):d.rain>=.3?`💧 ${tr("faibles pluies","light rain")} (${fmt(d.rain,1)} mm)`:tr("journée sèche","dry day");
     dayTrust=d.n<2?tr("un seul modèle","single model"):agr(d)+" %"}
   const title=dayName(t,{weekday:"long",day:"numeric"})+(v?.daily?"":" · "+(Math.abs(h)<=2?local(t).slice(11,16):local(t).slice(11,13)+(FR?" h":":00")));
-  $("say").innerHTML=`<div class="big">${v?fmtT(v.temp)+"°":"–"}</div><div class="txt"><b>${esc(title)}</b><span>${d?kind(d.code)[1]+` · ${tr("jour","day")} ${fmtT(d.temp)}° ${tr("nuit","night")} ${fmtT(d.tmin)}°`:""}</span><span>${[rad?sky:dayTxt,dayTrust].filter(Boolean).join(" · ")}${d&&d.n>=2&&agr(d)>=80?`<span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>`:""}</span>${v?.wind!=null?`<span class="wl">${windSvg(v.dir,16,v.wind)} ${fmtW(v.wind)} ${spu()} <small>${tr("du","from")} ${compass(v.dir)} · ${tr("rafales","gusts")} ${fmtW(v.gust)}</small></span>`:""}</div>`+(code!=null?ico(code,nt,"hero"):"");
+  $("say").innerHTML=`<div class="big">${v?fmtT(v.temp)+"°<span style=\"font-size:20px;font-weight:500;letter-spacing:0;margin-left:2px\">"+(tf?"F":"C")+"</span>":"–"}</div><div class="txt"><b>${esc(title)}</b><span>${d?kind(d.code)[1]+` · ${tr("jour","day")} ${fmtT(d.temp)}° ${tr("nuit","night")} ${fmtT(d.tmin)}°`:""}</span><span>${[rad?sky:dayTxt,dayTrust].filter(Boolean).join(" · ")}${d&&d.n>=2&&agr(d)>=80?`<span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>`:""}</span>${v?.wind!=null?`<span class="wl">${windSvg(v.dir,16,v.wind)} ${fmtW(v.wind)} ${spu()} <small>${tr("du","from")} ${compass(v.dir)} · ${tr("rafales","gusts")} ${fmtW(v.gust)}</small></span>`:""}</div>`+(code!=null?ico(code,nt,"hero"):"");
   if(meMark&&v){const e=meMark.getElement()?.querySelector(".card");if(e)e.outerHTML=card(place.name,v,today,night(t),true)}
   const showCities=h>2;
   for(const o of cityMarks){const el=o.m.getElement();if(!el)continue;el.style.opacity=showCities?1:0;if(!showCities)continue;
@@ -358,13 +359,15 @@ $("rhide").onclick=()=>{const on=document.documentElement.classList.toggle("rhid
 (()=>{const P0=document.createElement("div");P0.id="optp";P0.hidden=true;
   const sec=(t,o,ks,lock)=>`<b class="h">${t}</b>${lock?`<label class="lock"><input type="checkbox" checked disabled>${tr("Pluie (mm)","Rain (mm)")}</label>`:""}`+ks.map(([k,l])=>`<label><input type="checkbox" data-o="${o}" data-k="${k}">${l}</label>`).join("");
   const Ag=["agree",tr("Accord des modèles (%)","Model agreement (%)")],Sk=[["sky",tr("Ciel","Sky")],["temp",tr("Température","Temperature")]],Ra=["rain",tr("Pluie (mm)","Rain (mm)")],Wi=["wind",tr("Vent et direction","Wind and direction")];
-  P0.innerHTML=`<b>${tr("Unités de vitesse","Speed units")}</b><div class="seg"><button data-u="auto">Auto</button><button data-u="met">km/h</button><button data-u="imp">mph</button></div>`+`<b class="h">${tr("Transparence du ruban","Strip transparency")}</b><input type="range" id="tr" min="0" max="70" step="5">`+sec(tr("Ruban","Strip"),"r",[...Sk,Wi,Ag],1)+sec(tr("Carte","Map"),"m",[...Sk,Ra,Wi,Ag])+sec(tr("Barre du bas","Bottom bar"),"b",[...Sk,Ra,Wi,Ag]);
+  P0.innerHTML=`<b>${tr("Unités de vitesse","Speed units")}</b><div class="seg"><button data-u="auto">Auto</button><button data-u="met">km/h</button><button data-u="imp">mph</button></div>`+`<b class="h">${tr("Unités de température","Temperature units")}</b><div class="seg"><button data-t="auto">Auto</button><button data-t="c">°C</button><button data-t="f">°F</button></div><b class="h">${tr("Transparence du ruban","Strip transparency")}</b><input type="range" id="tr" min="0" max="70" step="5">`+sec(tr("Ruban","Strip"),"r",[...Sk,Wi,Ag],1)+sec(tr("Carte","Map"),"m",[...Sk,Ra,Wi,Ag])+sec(tr("Barre du bas","Bottom bar"),"b",[...Sk,Ra,Wi,Ag]);
   document.querySelector(".search").appendChild(P0);
   const setTr=v=>{const a=1-v/100;$("colbg").style.background=`linear-gradient(160deg,rgba(10,56,92,${(.97*a).toFixed(2)}),rgba(14,84,112,${(.9*a).toFixed(2)}))`;$("colbg").style.backdropFilter=v>0?"blur(8px)":"none"};
   let tv=25;try{const x=localStorage.getItem("gw-tr");if(x!==null)tv=+x}catch(e){}
   $("tr").value=tv;setTr(tv);$("tr").oninput=e=>{tv=+e.target.value;setTr(tv);try{localStorage.setItem("gw-tr",tv)}catch(_){}};
   const O={r:OPT,m:OPM,b:OPB},K={r:"gw-rib",m:"gw-map",b:"gw-bar"};
   const segs=()=>P0.querySelectorAll("[data-u]").forEach(x=>x.classList.toggle("on",x.dataset.u===umode));
+  const tsegs=()=>P0.querySelectorAll("[data-t]").forEach(x=>x.classList.toggle("on",x.dataset.t===tmode));
+  P0.querySelectorAll("[data-t]").forEach(x=>x.onclick=()=>{tmode=x.dataset.t;try{localStorage.setItem("gw-tunits",tmode)}catch(e){}setUnits();tsegs();if(P){drawRibbon();renderDays();cityMarks.forEach(o=>o.key="");update(curH)}});tsegs();
   P0.querySelectorAll("[data-u]").forEach(x=>x.onclick=()=>{umode=x.dataset.u;try{localStorage.setItem("gw-units",umode)}catch(e){}setUnits();segs();if(P){drawRibbon();renderDays();cityMarks.forEach(o=>o.key="");update(curH)}});segs();
   P0.querySelectorAll("[data-k]").forEach(c=>{const o=c.dataset.o;c.checked=!!O[o][c.dataset.k];c.onchange=()=>{O[o][c.dataset.k]=c.checked?1:0;try{localStorage.setItem(K[o],JSON.stringify(O[o]))}catch(e){}
     if(o==="r"){CW=ribW();document.documentElement.style.setProperty("--cw",CW+"px")}
