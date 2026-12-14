@@ -237,12 +237,12 @@ function radarAt(t){
   const dt=t-last.time;if(!radar.v||dt>2.25*HR)return null;return{f:last,dx:radar.v.x*dt,dy:radar.v.y*dt,est:true};
 }
 function showRadar(t){
-  const r=radarAt(t);if(!r){over?.setOpacity(0);return null}
-  const fade=t>NOW+2*HR?Math.max(0,1-(t-NOW-2*HR)/(.25*HR)):1,x=radar.left+r.dx,y=radar.top+r.dy;
-  const b=L.latLngBounds(map.unproject([x,y],7),map.unproject([x+SIZE,y+SIZE],7));
-  if(!over)over=L.imageOverlay(r.f.url,b,{opacity:.85*fade}).addTo(map);else{if(over._url!==r.f.url)over.setUrl(r.f.url);over.setBounds(b);over.setOpacity(.85*fade)}
+  /* le radar ne sert qu'à l'en-tête (pluie sur place) : plus de couche colorée sur la carte */
+  over?.remove();over=null;
+  const r=radarAt(t);if(!r)return null;
   const q=sample(r.f.px,r.dx,r.dy);return q&&{...q,est:r.est};
 }
+
 
 /* villes autour, au-delà de 2 h : icône, max / min du jour, pluie du jour */
 const acol=a=>a>=80?"#8fe8b0":a>=60?"#ffe066":"#ffb199";
