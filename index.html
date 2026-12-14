@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Golf Weather</title>
+<meta name="theme-color" content="#073D25">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@600;900&display=swap" rel="stylesheet">
+<style>
+:root{--forest:#073D25;--green:#126438;--lime:#80C936;--cream:#F7F2E5;--sand:#E7DFC9;--ink:#17231D;--muted:#89918A;--flag:#D93632;--gold:#D5A62E;
+--serif:'Playfair Display',Georgia,serif;--sans:'Outfit',system-ui,sans-serif;--cw:112px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--forest);color:var(--cream);font:15px/1.35 var(--sans)}
+header{position:fixed;z-index:10;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) 12px 14px;
+ background:linear-gradient(#073d25cc,#073d2540 45%,#073d25f2),url(assets/golf-banner.webp) center 55%/cover,var(--forest);box-shadow:0 8px 24px #0009}
+.row{display:flex;gap:8px;align-items:center}
+.brand{font:900 1.15rem/1 var(--serif);margin:0 0 8px}.brand b{color:var(--lime)}.brand small{font:500 .62rem var(--sans);letter-spacing:.18em;text-transform:uppercase;color:#74c69d;margin-left:8px}
+.btn{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:6px;background:rgba(247,242,229,.14);border:1px solid rgba(247,242,229,.25);color:var(--cream);cursor:pointer;font:600 .8rem var(--sans);backdrop-filter:blur(8px)}
+.field{flex:1;min-width:0;height:42px;border-radius:6px;background:rgba(7,61,37,.55);border:1px solid rgba(247,242,229,.3);padding:0 12px;display:flex;align-items:center;backdrop-filter:blur(10px)}
+input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--cream);font:500 15px var(--sans)}input::placeholder{color:#cfd8c4}
+#sugg{position:absolute;left:12px;right:12px;top:100%;margin-top:-6px;background:var(--cream);color:var(--ink);border-radius:6px;overflow:hidden;box-shadow:0 12px 30px #000a}
+#sugg button{display:block;width:100%;text-align:left;border:0;background:none;padding:11px 14px;font:500 15px var(--sans);color:var(--ink);border-bottom:1px solid #0001}
+#sugg small{color:var(--muted)}
+#sum{margin-top:10px;display:flex;align-items:center;gap:12px}
+#sum .big{font:900 3rem/1 var(--serif)}#sum .big small{font:600 .8rem var(--sans);opacity:.8}
+#sum .t{min-width:0}#sum b{display:block;font:600 1.05rem var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sum span{display:block;font-size:.8rem;color:#d7e6cf}
+#sum .best{color:var(--lime);font-weight:600}
+main{position:fixed;left:0;right:0;top:var(--hh,190px);bottom:var(--dh,84px);display:flex}
+#col{width:var(--cw);flex:none;overflow-y:auto;background:linear-gradient(180deg,#0a4a2c,#073d25);border-right:1px solid rgba(247,242,229,.18);scrollbar-width:none}
+#col::-webkit-scrollbar{display:none}
+.h{display:grid;grid-template-columns:30px 1fr;align-items:center;gap:2px;padding:7px 6px;border-bottom:1px solid rgba(247,242,229,.1);cursor:pointer;position:relative}
+.h .hr{font:600 .78rem var(--sans);color:#cfe3c8}
+.h .w{display:flex;align-items:center;gap:4px;font:700 1.1rem var(--sans);color:var(--cream)}
+.h .w svg{width:18px;height:18px;flex:none}
+.h .w i{font:500 .62rem var(--sans);font-style:normal;color:#b9cfb0}
+.h .g{grid-column:2;font-size:.68rem;color:#b9cfb0}
+.h .bar{grid-column:1/3;height:4px;border-radius:2px;background:#0003;overflow:hidden;margin-top:2px}.h .bar u{display:block;height:100%}
+.h.on{background:linear-gradient(110deg,#1b8a4e,#126438);box-shadow:inset 0 0 0 1px var(--lime)}
+.h.night{opacity:.45}
+.h .r{position:absolute;right:5px;top:6px;font-size:.62rem;color:#8fd3ff}
+#det{flex:1;overflow-y:auto;padding:14px 12px 16px;background:linear-gradient(180deg,#13361f,#0b2a18)}
+.card{background:linear-gradient(180deg,var(--cream),#efebdd);color:var(--ink);border-radius:6px;padding:14px;box-shadow:0 8px 20px #0006;margin-bottom:12px}
+.card h3{margin:0 0 8px;font:600 .68rem var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--green)}
+.compass{display:flex;align-items:center;gap:14px}
+.compass svg{width:112px;height:112px;flex:none}
+.kv{font:900 2.2rem/1 var(--serif);color:var(--forest)}.kv small{font:600 .8rem var(--sans);color:var(--muted)}
+.sub{font-size:.85rem;color:#4b5a50;margin-top:4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid div{background:#0001;border-radius:6px;padding:8px 10px}.grid b{display:block;font:700 1.15rem var(--sans);color:var(--forest)}.grid span{font-size:.7rem;color:#4b5a50;text-transform:uppercase;letter-spacing:.08em}
+.tee{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #0001;font-size:.92rem}.tee:last-child{border:0}.tee b{color:var(--green)}
+.cta{display:block;text-align:center;text-decoration:none;color:var(--cream);background:linear-gradient(180deg,#1b8a4e,#126438);border-radius:999px;padding:12px;font:600 .95rem var(--sans);box-shadow:0 6px 16px #0006,inset 0 1px 0 #ffffff55}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px}.chips button{flex:none;border:1px solid rgba(247,242,229,.3);background:rgba(247,242,229,.1);color:var(--cream);border-radius:999px;padding:6px 12px;font:500 .8rem var(--sans)}
+#days{position:fixed;z-index:10;left:0;right:0;bottom:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0a4a2c,#073d25);border-top:1px solid rgba(247,242,229,.2);box-shadow:0 -10px 24px #0008}
+#days button{flex:0 0 62px;border-radius:6px;border:1px solid rgba(247,242,229,.2);background:rgba(247,242,229,.08);color:var(--cream);padding:6px 0 7px;font:inherit;line-height:1.15;display:flex;flex-direction:column;align-items:center;gap:2px}
+#days button.on{background:linear-gradient(180deg,#1b8a4e,#126438);border-color:var(--lime)}
+#days small{font-size:.66rem;opacity:.85}#days b{font:700 1.05rem var(--sans)}
+#msg{padding:30px 16px;text-align:center;color:#cfe3c8}
+</style></head><body>
+<header>
+ <div class="brand">Golf <b>Weather</b><small id="tag"></small></div>
+ <div class="row"><div class="field"><input type="search" id="q" autocomplete="off" aria-label="search"></div>
+ <button class="btn" id="gps" aria-label="GPS"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+ <button class="btn" id="un" aria-label="units"></button></div>
+ <div id="sugg" hidden></div>
+ <div id="sum"></div>
+</header>
+<main><div id="col"></div><div id="det"><div id="msg"></div></div></main>
+<div id="days"></div>
+<script>
+const $=id=>document.getElementById(id);
+const TELEMETRE="https://julien67890.github.io/SwingUp-Telemetre/"; // lien vers le télémètre SwingUp (à confirmer)
+const FR=(navigator.language||"en").toLowerCase().startsWith("fr");
+const T=FR?{tag:"Prévisions golf",ph:"Ville ou parcours de golf",load:"Chargement…",locate:"Autorisez la localisation ou cherchez une ville.",wind:"Vent",gust:"Rafales",dir:"Direction",temp:"Température",rain:"Pluie",score:"Jouabilité",best:"Meilleur départ",bestDay:"Meilleurs créneaux (3 h)",near:"Parcours à proximité",tele:"Ouvrir le télémètre SwingUp",today:"Aujourd'hui",agree:"Accord des modèles",err:"Météo indisponible. Réessayez.",chance:"risque",calm:"Vent faible",ok:"Jouable",hard:"Difficile",no:"Déconseillé",great:"Excellent",ago:"à"}
+:{tag:"Golf forecast",ph:"City or golf course",load:"Loading…",locate:"Allow location or search a city.",wind:"Wind",gust:"Gusts",dir:"Direction",temp:"Temperature",rain:"Rain",score:"Playability",best:"Best tee time",bestDay:"Best 3-hour windows",near:"Courses nearby",tele:"Open SwingUp rangefinder",today:"Today",agree:"Model agreement",err:"Weather unavailable. Try again.",chance:"chance",calm:"Light wind",ok:"Playable",hard:"Tough",no:"Not advised",great:"Excellent",ago:"at"};
+$("tag").textContent=T.tag;$("q").placeholder=T.ph;
+const loc=navigator.language||"en";
+let imp;try{imp=localStorage.getItem("gw-units")?localStorage.getItem("gw-units")==="imp":/^en-(us|gb|ca|au)/i.test(loc)&&!/en-au|en-ca/i.test(loc)}catch(e){imp=/^en-us/i.test(loc)}
+let S={place:null,hours:[],days:[],sel:0,day:0};
+const sp=v=>Math.round(imp?v*0.621371:v), spu=()=>imp?"mph":"km/h";
+const tp=v=>Math.round(imp?v*9/5+32:v), tpu=()=>imp?"°F":"°C";
+const mm=v=>imp?(v/25.4).toFixed(2)+" in":(v<10?v.toFixed(1):Math.round(v))+" mm";
+function setUn(){$("un").textContent=imp?"mph":"km/h"}setUn();
+$("un").onclick=()=>{imp=!imp;try{localStorage.setItem("gw-units",imp?"imp":"met")}catch(e){}setUn();render()};
+const compass=d=>["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"][Math.round(d/22.5)%16];
+// Playability 0-100 for one hour
+function score(h){if(h.code>=95)return 0;let s=100;
+ s-=Math.max(0,h.wind-8)*1.7;s-=Math.max(0,h.gust-28)*0.8;
+ s-=Math.min(45,h.rain*30);s-=Math.max(0,h.pp-25)*0.25;
+ if(h.temp<10)s-=(10-h.temp)*2.5;if(h.temp>30)s-=(h.temp-30)*3;
+ return Math.max(0,Math.min(100,Math.round(s)))}
+const col=s=>s>=75?"#80C936":s>=55?"#D5A62E":s>=35?"#e07a2f":"#D93632";
+const label=s=>s>=80?T.great:s>=60?T.ok:s>=35?T.hard:T.no;
+const arrow=(d,c="#80C936")=>`<svg viewBox="0 0 24 24" style="transform:rotate(${d+180}deg)"><path d="M12 3l6 15-6-4-6 4z" fill="${c}"/></svg>`;
+async function getJSON(u){const r=await fetch(u);if(!r.ok)throw 0;return r.json()}
+async function load(p){S.place=p;$("msg")&&($("det").innerHTML=`<div id="msg">${T.load}</div>`);
+ try{const j=await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&timezone=auto&forecast_days=7&wind_speed_unit=kmh&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day&daily=sunrise,sunset`);
+  const H=j.hourly;S.hours=H.time.map((t,i)=>({t,date:t.slice(0,10),hr:+t.slice(11,13),temp:H.temperature_2m[i],pp:H.precipitation_probability[i]||0,rain:H.precipitation[i]||0,code:H.weather_code[i],wind:H.wind_speed_10m[i],gust:H.wind_gusts_10m[i],dir:H.wind_direction_10m[i],day:H.is_day[i]===1})).map(h=>(h.s=score(h),h));
+  S.days=j.daily.time.map((d,i)=>({d,sr:j.daily.sunrise[i],ss:j.daily.sunset[i]}));
+  const now=new Date().toISOString().slice(0,13);S.day=0;
+  const nh=new Date().getHours();S.sel=Math.max(0,S.hours.findIndex(h=>h.date===S.days[0].d&&h.hr>=nh));
+  try{localStorage.setItem("gw-place",JSON.stringify(p))}catch(e){}
+  nearby(p);render()}catch(e){$("det").innerHTML=`<div id="msg">${T.err}</div>`}}
+function best(date){let b=null;const hs=S.hours.filter(h=>h.date===date);
+ for(let i=0;i+2<hs.length;i++){const w=hs.slice(i,i+3);if(!w.every(h=>h.day))continue;const a=w.reduce((x,h)=>x+h.s,0)/3;if(!b||a>b.a)b={a:Math.round(a),h:w[0].hr,w}}
+ return b}
+const dayName=(d,i)=>i===0?T.today:new Date(d+"T12:00").toLocaleDateString(FR?"fr-FR":"en-US",{weekday:"short"});
+let courses=[];
+async function nearby(p){courses=[];try{const q=`[out:json][timeout:12];nwr["leisure"="golf_course"]["name"](around:20000,${p.lat},${p.lon});out center 8;`;
+ const j=await getJSON("https://overpass-api.de/api/interpreter?data="+encodeURIComponent(q));
+ courses=j.elements.map(e=>({name:e.tags.name,lat:e.lat||e.center?.lat,lon:e.lon||e.center?.lon})).filter(c=>c.lat);render()}catch(e){}}
+function render(){if(!S.hours.length)return;
+ const date=S.days[S.day].d,hs=S.hours.map((h,i)=>({h,i})).filter(o=>o.h.date===date);
+ // header summary
+ const cur=S.hours[S.sel],b=best(date);
+ $("sum").innerHTML=`<div class="big">${cur.s}<small>/100</small></div><div class="t"><b>${S.place.name}</b><span>${label(cur.s)} · ${T.wind} ${sp(cur.wind)} ${spu()} ${compass(cur.dir)} · ${T.gust} ${sp(cur.gust)}</span>${b?`<span class="best">${T.best}: ${b.h}h (${b.a}/100)</span>`:""}</div>`;
+ // ribbon
+ $("col").innerHTML=hs.map(({h,i})=>`<div class="h ${i===S.sel?"on":""} ${h.day?"":"night"}" data-i="${i}"><span class="hr">${String(h.hr).padStart(2,"0")}h</span><span class="w">${arrow(h.dir,col(h.s))}${sp(h.wind)}<i>${spu()}</i></span><span class="g">${T.gust} ${sp(h.gust)} · ${tp(h.temp)}°</span>${h.pp>=30?`<span class="r">${h.pp}%</span>`:""}<div class="bar"><u style="width:${h.s}%;background:${col(h.s)}"></u></div></div>`).join("");
+ $("col").onclick=e=>{const el=e.target.closest(".h");if(el){S.sel=+el.dataset.i;render()}};
+ const on=$("col").querySelector(".on");if(on&&!render.k){$("col").scrollTop=on.offsetTop-80;render.k=1}
+ // days
+ $("days").innerHTML=S.days.map((d,i)=>{const x=best(d.d);return`<button class="${i===S.day?"on":""}" data-d="${i}"><small>${dayName(d.d,i)}</small><b>${x?x.a:"–"}</b><small>${x?x.h+"h":""}</small></button>`}).join("");
+ $("days").onclick=e=>{const el=e.target.closest("button");if(!el)return;S.day=+el.dataset.d;const f=S.hours.findIndex(h=>h.date===S.days[S.day].d&&h.hr>=(S.day?8:new Date().getHours()));S.sel=Math.max(0,f);render.k=0;render()};
+ // detail
+ const c=cur;
+ $("det").innerHTML=`${courses.length?`<div class="chips">${courses.map((k,i)=>`<button data-c="${i}">⛳ ${k.name}</button>`).join("")}</div>`:""}
+ <div class="card"><h3>${T.wind} · ${String(c.hr).padStart(2,"0")}h</h3><div class="compass">
+ <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="#12643855" stroke-width="2"/><g font="600 10px Outfit" font-size="11" fill="#126438" text-anchor="middle" font-weight="700"><text x="60" y="15">N</text><text x="107" y="64">E</text><text x="60" y="113">S</text><text x="13" y="64">W</text></g>
+ <g transform="rotate(${c.dir+180} 60 60)"><path d="M60 22l16 52-16-12-16 12z" fill="${col(c.s)}" stroke="#073D25" stroke-width="2" stroke-linejoin="round"/></g></svg>
+ <div><div class="kv">${sp(c.wind)} <small>${spu()}</small></div><div class="sub">${T.gust} <b>${sp(c.gust)} ${spu()}</b></div><div class="sub">${T.dir} <b>${compass(c.dir)} ${Math.round(c.dir)}°</b></div></div></div></div>
+ <div class="card"><h3>${T.score}</h3><div class="kv" style="color:${col(c.s)==="#80C936"?"#126438":col(c.s)}">${c.s}<small> /100 · ${label(c.s)}</small></div>
+ <div class="grid" style="margin-top:10px"><div><b>${tp(c.temp)}${tpu()}</b><span>${T.temp}</span></div><div><b>${mm(c.rain)} · ${c.pp}%</b><span>${T.rain}</span></div></div></div>
+ <div class="card"><h3>${T.bestDay}</h3>${bestList()}</div>
+ <a class="cta" href="${TELEMETRE}" target="_blank" rel="noopener">⛳ ${T.tele}</a>`;
+ $("det").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const k=courses[+b.dataset.c];load({name:k.name,lat:k.lat,lon:k.lon})});
+ sizeUp()}
+function bestList(){return S.days.map((d,i)=>{const x=best(d.d);return x?`<div class="tee"><span>${dayName(d.d,i)}</span><span><b>${x.h}h–${x.h+3}h</b> · ${x.a}/100 · ${sp(Math.max(...x.w.map(h=>h.wind)))} ${spu()}</span></div>`:""}).join("")}
+function sizeUp(){const h=document.querySelector("header").offsetHeight,d=$("days").offsetHeight;document.documentElement.style.setProperty("--hh",h+"px");document.documentElement.style.setProperty("--dh",d+"px")}
+addEventListener("resize",sizeUp);
+// search
+let tm;$("q").oninput=e=>{clearTimeout(tm);const v=e.target.value.trim();if(v.length<2){$("sugg").hidden=true;return}
+ tm=setTimeout(async()=>{try{const r=(await getJSON(`https://geocoding-api.open-meteo.com/v1/search?count=6&language=${FR?"fr":"en"}&name=${encodeURIComponent(v)}`)).results||[];
+ $("sugg").innerHTML=r.map((x,i)=>`<button data-i="${i}">${x.name} <small>${[x.admin1,x.country].filter(Boolean).join(", ")}</small></button>`).join("");$("sugg").hidden=!r.length;
+ $("sugg").onclick=ev=>{const b=ev.target.closest("button");if(!b)return;const x=r[+b.dataset.i];$("sugg").hidden=true;$("q").value="";load({name:x.name,lat:x.latitude,lon:x.longitude})}}catch(e){}},300)};
+$("gps").onclick=()=>navigator.geolocation&&navigator.geolocation.getCurrentPosition(p=>load({name:FR?"Ma position":"My location",lat:p.coords.latitude,lon:p.coords.longitude}),()=>{$("det").innerHTML=`<div id="msg">${T.locate}</div>`},{timeout:10000});
+let saved=null;try{saved=JSON.parse(localStorage.getItem("gw-place"))}catch(e){}
+sizeUp();
+if(saved)load(saved);else{$("det").innerHTML=`<div id="msg">${T.locate}</div>`;$("gps").click()}
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script></body></html>
