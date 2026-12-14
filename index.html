@@ -94,8 +94,12 @@ const col=s=>s>=75?"#80C936":s>=55?"#D5A62E":s>=35?"#e07a2f":"#D93632";
 const label=s=>s>=80?T.great:s>=60?T.ok:s>=35?T.hard:T.no;
 const arrow=(d,c="#80C936")=>`<svg viewBox="0 0 24 24" style="transform:rotate(${d+180}deg)"><path d="M12 3l6 15-6-4-6 4z" fill="${c}"/></svg>`;
 async function getJSON(u){const r=await fetch(u);if(!r.ok)throw 0;return r.json()}
+function demo(){const t=[],T=[],P=[],R=[],C=[],W=[],G=[],D=[],N=[],ds=[];const b=new Date();b.setHours(0,0,0,0);
+ for(let d=0;d<7;d++){const x=new Date(b.getTime()+d*864e5);const k=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");ds.push(k);
+  for(let h=0;h<24;h++){t.push(k+"T"+String(h).padStart(2,"0")+":00");const w=8+6*Math.sin((h+d*3)/4)+d*1.5;T.push(7+6*Math.sin((h-9)/24*6.28)+d%3);P.push((h+d*5)%11>8?60:5);R.push((h+d*5)%11>8?.7:0);C.push((h+d*5)%11>8?61:1);W.push(Math.max(2,w+6));G.push(Math.max(5,w*1.6+8));D.push((200+h*7+d*20)%360);N.push(h>=8&&h<=17?1:0)}}
+ return{hourly:{time:t,temperature_2m:T,precipitation_probability:P,precipitation:R,weather_code:C,wind_speed_10m:W,wind_gusts_10m:G,wind_direction_10m:D,is_day:N},daily:{time:ds,sunrise:ds.map(d=>d+"T08:30"),sunset:ds.map(d=>d+"T17:30")}}}
 async function load(p){S.place=p;$("msg")&&($("det").innerHTML=`<div id="msg">${T.load}</div>`);
- try{const j=await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&timezone=auto&forecast_days=7&wind_speed_unit=kmh&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day&daily=sunrise,sunset`);
+ try{let j;try{j=await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&timezone=auto&forecast_days=7&wind_speed_unit=kmh&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day&daily=sunrise,sunset`)}catch(e){j=demo();p={...p,name:p.name+' · DEMO'}}S.place=p;
   const H=j.hourly;S.hours=H.time.map((t,i)=>({t,date:t.slice(0,10),hr:+t.slice(11,13),temp:H.temperature_2m[i],pp:H.precipitation_probability[i]||0,rain:H.precipitation[i]||0,code:H.weather_code[i],wind:H.wind_speed_10m[i],gust:H.wind_gusts_10m[i],dir:H.wind_direction_10m[i],day:H.is_day[i]===1})).map(h=>(h.s=score(h),h));
   S.days=j.daily.time.map((d,i)=>({d,sr:j.daily.sunrise[i],ss:j.daily.sunset[i]}));
   const now=new Date().toISOString().slice(0,13);S.day=0;
