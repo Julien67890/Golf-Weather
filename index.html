@@ -153,7 +153,7 @@ let P=null;const LIMIT=NOW+168*HR;
 const OPT=(()=>{try{return{sky:1,temp:1,wind:1,agree:1,...JSON.parse(localStorage.getItem("gw-rib")||"{}")}}catch(e){return{sky:1,temp:1,wind:1,agree:1}}})();
 const ld=(k,d)=>{try{return{...d,...JSON.parse(localStorage.getItem(k)||"{}")}}catch(e){return d}};
 const OPM=ld("gw-map",{sky:1,temp:1,rain:1,wind:1,agree:1}),OPB=ld("gw-bar",{sky:1,temp:1,rain:1,agree:1});
-const ribW=()=>32+(OPT.sky?24:0)+(OPT.temp?31:0)+(OPT.wind?38:0)+(OPT.agree?27:0)+28;
+const ribW=()=>32+(OPT.sky?24:0)+(OPT.temp?31:0)+(OPT.wind?38:0)+(OPT.agree?31:0)+28;
 let CW=ribW();document.documentElement.style.setProperty("--cw",CW+"px");let ROWS=[];
 async function drawRibbon(){
   await iconReady;const cv=$("rib"),dpr=Math.min(2.5,devicePixelRatio||1),x=cv.getContext("2d");
@@ -175,8 +175,8 @@ async function drawRibbon(){
       if(k==="d"){x.font="500 10px system-ui";x.fillStyle="#cfe3c8";x.fillText(fmtT(v.tmin)+"°",cx,y+10)}cx+=31}
     if(OPT.wind&&v.wind!=null){x.save();x.translate(cx+5,y);x.rotate((v.dir+180)*Math.PI/180);x.beginPath();x.moveTo(0,-8);x.lineTo(6,8);x.lineTo(0,4);x.lineTo(-6,8);x.closePath();x.fillStyle=wcol(v.wind);x.strokeStyle="#073D25";x.lineWidth=1.2;x.fill();x.stroke();x.restore();
       x.font="700 13px system-ui";x.fillStyle="#F7F2E5";x.fillText(fmtW(v.wind),cx+13,y-4);x.font="500 9px system-ui";x.fillStyle="#cfe3c8";x.fillText(fmtW(v.gust),cx+13,y+8)}
-    if(OPT.agree&&v.n>=2){const a=agr(v);x.font="700 10px system-ui";x.fillStyle=a>=80?"#9be37a":a>=60?"#ffd34d":"#ff9a7a";x.fillText(a+"%",cx+(OPT.wind?38:0)-1,y)}
-    const mm=v.rain,show=v.daily?mm>=.3:mm>=.1,mx=CW-28;
+    if(OPT.agree&&v.n>=2){const a=agr(v);x.font="700 10px system-ui";x.fillStyle=a>=80?"#9be37a":a>=60?"#ffd34d":"#ff9a7a";x.fillText(a+"%",CW-31,y)}
+    const mm=v.rain,show=v.daily?mm>=.3:mm>=.1,mx=CW-28-(OPT.agree&&v.n>=2?31:0);
     x.textAlign="left";
     if(show){x.font="700 10px system-ui";x.fillStyle="#7DDCFF";x.fillText(fmt(mm,mm<10?1:0),mx,y-5);x.font="9px system-ui";x.fillText("mm",mx,y+6)}
     else{x.font="700 10px system-ui";x.fillStyle="rgba(247,242,229,.45)";x.fillText("0",mx,y-5);x.font="9px system-ui";x.fillText("mm",mx,y+6)}}
