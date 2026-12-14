@@ -141,7 +141,15 @@ function night(t){const d=dayOf(P,t);if(d?.rise&&d?.set)return t<d.rise||t>d.set
     const day=Date.UTC(new Date(t).getUTCFullYear(),new Date(t).getUTCMonth(),new Date(t).getUTCDate());
     for(const k of[-1,0,1]){const x=sunTimes(place.lat,place.lon,t+k*864e5);if(x.polar)continue;if(t>=x.rise&&t<=x.set)return false}return true}
   const h=+local(t).slice(11,13);return h<8||h>=18}
-function valueAt(P,t,limitH){
+/* le radar corrige la pluie du lieu pendant sa fenêtre (2 h passées + 2 h prévues) : sans écho sur le lieu alors qu'un nuage passe à côté → pas de pluie ; écho sur le lieu → au moins de la pluie faible */
+function radarFix(v,t){
+  if(!radar||!v||v.daily)return v;const F=radar.frames;if(t<F[0].time-6e5)return v;
+  const r=radarAt(t);if(!r||r.f.nw<200)return v;const q=sample(r.f.px,r.dx,r.dy);if(!q)return v;
+  if(!q.wet&&(v.rain>0||WET(v.code)))return{...v,rain:0,wet:0,code:WET(v.code)?3:v.code,key:v.key+"r0"};
+  if(q.wet&&v.rain<.3)return{...v,rain:.3,wet:Math.max(v.wet,.5),code:WET(v.code)?v.code:61,key:v.key+"r1"};
+  return v}
+function valueAt(PP,t,limitH){const v=valueAt0(PP,t,limitH);return PP===P?radarFix(v,t):v}
+function valueAt0(P,t,limitH){
   if(!P)return null;const {H,D}=P;
   if(H.length&&t>=H[0].t&&t<=Math.min(H.at(-1).t,limitH)){const i=Math.min(H.length-2,Math.floor((t-H[0].t)/36e5)),a=H[i],b=H[i+1]||a,k=(t-a.t)/36e5,near=k<.5?a:b;
     return{temp:lerp(a,b,k,"temp"),lo:lerp(a,b,k,"lo"),hi:lerp(a,b,k,"hi"),wind:lerp(a,b,k,"wind"),gust:lerp(a,b,k,"gust"),dir:near.dir,rain:near.rain,wet:near.wet,code:near.code,n:near.n,key:"h"+near.t}}
@@ -250,8 +258,8 @@ async function loadRadar(p,id){
     const c=document.createElement("canvas");c.width=c.height=SIZE;const x=c.getContext("2d",{willReadFrequently:true}),jobs=[];
     for(let tx=Math.floor(left/512);tx*512<left+SIZE;tx++)for(let ty=Math.floor(top/512);ty*512<top+SIZE;ty++)
       jobs.push(img(`${maps.host}${f.path}/512/6/${tx}/${ty}/2/1_0.png`).then(i=>x.drawImage(i,tx*512-left,ty*512-top,512,512)));
-    await Promise.all(jobs);const px=x.getImageData(0,0,SIZE,SIZE).data;return{time:f.time*1000,path:f.path,url:c.toDataURL(),px,g:grid(px)}}));
-  if(id!==seq)return;radar={frames,v:motion(frames),left,top,host:maps.host};update(curH);
+    await Promise.all(jobs);const px=x.getImageData(0,0,SIZE,SIZE).data;let nw=0;for(let o=3;o<px.length;o+=4)if(px[o]>100)nw++;return{time:f.time*1000,path:f.path,url:c.toDataURL(),px,g:grid(px),nw}}));
+  if(id!==seq)return;radar={frames,v:motion(frames),left,top,host:maps.host};if(P)await drawRibbon();update(curH);
 }
 /* que montre le radar sur le lieu à l'instant t ? */
 function radarAt(t){
