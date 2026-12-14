@@ -152,7 +152,7 @@ const iconReady=Promise.all(["sun","partly-cloudy","cloudy","night","rain","heav
 let P=null;const LIMIT=NOW+168*HR;
 const OPT=(()=>{try{return{sky:1,temp:1,wind:1,agree:1,...JSON.parse(localStorage.getItem("gw-rib")||"{}")}}catch(e){return{sky:1,temp:1,wind:1,agree:1}}})();
 const ld=(k,d)=>{try{return{...d,...JSON.parse(localStorage.getItem(k)||"{}")}}catch(e){return d}};
-const OPM=ld("gw-map",{sky:1,temp:1,rain:1,wind:1,agree:1}),OPB=ld("gw-bar",{sky:1,temp:1,rain:1,agree:1});
+const OPM=ld("gw-map",{sky:1,temp:1,rain:1,wind:1,agree:1}),OPB=ld("gw-bar",{sky:1,temp:1,rain:1,agree:1,wind:1});
 const ribW=()=>32+(OPT.sky?24:0)+(OPT.temp?31:0)+(OPT.wind?38:0)+(OPT.agree?31:0)+28;
 let CW=ribW();document.documentElement.style.setProperty("--cw",CW+"px");let ROWS=[];
 async function drawRibbon(){
@@ -298,7 +298,7 @@ function update(h){
 let dayOn="";
 function renderDays(){
   const today=local(NOW).slice(0,10),list=P.D.filter(r=>r.day>=today).slice(0,14);
-  $("days").innerHTML=list.map((r,i)=>`<button data-day="${r.day}"><small>${i?dayName(r.t,{weekday:"short",day:"numeric"}).replace(".",""):tr("Auj.","Today")}</small>${OPB.sky?ico(r.code,false):""}${OPB.temp?`<b>${fmtT(r.temp)}°</b><u>${fmtT(r.tmin)}°</u>`:""}${OPB.agree&&r.n>=2?`<small class="ag">${agr(r)} %</small>`:""}${!OPB.rain?"":r.rain>=.3?`<i>${fmt(r.rain,r.rain<10?1:0)} mm</i>`:'<i class="dry">'+tr("sec","dry")+'</i>'}</button>`).join("");
+  $("days").innerHTML=list.map((r,i)=>`<button data-day="${r.day}"><small>${i?dayName(r.t,{weekday:"short",day:"numeric"}).replace(".",""):tr("Auj.","Today")}</small>${OPB.sky?ico(r.code,false):""}${OPB.temp?`<b>${fmtT(r.temp)}°</b><u>${fmtT(r.tmin)}°</u>`:""}${OPB.wind&&r.wind!=null?`<small class="wd">${windSvg(r.dir,10,r.wind)} ${fmtW(r.wind)}</small>`:""}${OPB.agree&&r.n>=2?`<small class="ag">${agr(r)} %</small>`:""}${!OPB.rain?"":r.rain>=.3?`<i>${fmt(r.rain,r.rain<10?1:0)} mm</i>`:'<i class="dry">'+tr("sec","dry")+'</i>'}</button>`).join("");
   dayOn="";layout();pickCities();
 }
 $("days").onclick=e=>{const b=e.target.closest("[data-day]");if(!b)return;const r=P.D.find(x=>x.day===b.dataset.day);
@@ -347,7 +347,7 @@ $("rhide").onclick=()=>{const on=document.documentElement.classList.toggle("rhid
 (()=>{const P0=document.createElement("div");P0.id="optp";P0.hidden=true;
   const sec=(t,o,ks,lock)=>`<b class="h">${t}</b>${lock?`<label class="lock"><input type="checkbox" checked disabled>${tr("Pluie (mm)","Rain (mm)")}</label>`:""}`+ks.map(([k,l])=>`<label><input type="checkbox" data-o="${o}" data-k="${k}">${l}</label>`).join("");
   const Ag=["agree",tr("Accord des modèles (%)","Model agreement (%)")],Sk=[["sky",tr("Ciel","Sky")],["temp",tr("Température","Temperature")]],Ra=["rain",tr("Pluie (mm)","Rain (mm)")],Wi=["wind",tr("Vent et direction","Wind and direction")];
-  P0.innerHTML=`<b>${tr("Unités de vitesse","Speed units")}</b><div class="seg"><button data-u="auto">Auto</button><button data-u="met">km/h</button><button data-u="imp">mph</button></div>`+`<b class="h">${tr("Transparence du ruban","Strip transparency")}</b><input type="range" id="tr" min="0" max="70" step="5">`+sec(tr("Ruban","Strip"),"r",[...Sk,Wi,Ag],1)+sec(tr("Carte","Map"),"m",[...Sk,Ra,Wi,Ag])+sec(tr("Barre du bas","Bottom bar"),"b",[...Sk,Ra,Ag]);
+  P0.innerHTML=`<b>${tr("Unités de vitesse","Speed units")}</b><div class="seg"><button data-u="auto">Auto</button><button data-u="met">km/h</button><button data-u="imp">mph</button></div>`+`<b class="h">${tr("Transparence du ruban","Strip transparency")}</b><input type="range" id="tr" min="0" max="70" step="5">`+sec(tr("Ruban","Strip"),"r",[...Sk,Wi,Ag],1)+sec(tr("Carte","Map"),"m",[...Sk,Ra,Wi,Ag])+sec(tr("Barre du bas","Bottom bar"),"b",[...Sk,Ra,Wi,Ag]);
   document.querySelector(".search").appendChild(P0);
   const setTr=v=>{const a=1-v/100;$("colbg").style.background=`linear-gradient(160deg,rgba(7,45,28,${(.97*a).toFixed(2)}),rgba(14,80,48,${(.95*a).toFixed(2)}))`;$("colbg").style.backdropFilter=v>0?"blur(2px)":"none"};
   let tv=25;try{const x=localStorage.getItem("gw-tr");if(x!==null)tv=+x}catch(e){}
