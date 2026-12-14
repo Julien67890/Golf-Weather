@@ -4,40 +4,43 @@ Compte développeur : celui de l'adresse « développement24.web… » (EMQGroup
 
 ## English (United States) — langue par défaut
 **Title (30 max):** Golf Weather  (12)
-**Short description (80 max):** Hourly wind, gusts and direction for golfers. Find your best tee time. (≈72)
+**Short description (80 max):** Wind with direction, rain radar and a 15-day forecast on a satellite map.
 **Full description:**
-Golf Weather is the forecast built around what matters on the course: the wind.
+Golf Weather shows the forecast the way you read it on the course: wind, rain and sun, hour by hour, on a satellite map.
 
-See wind speed, gusts and direction hour by hour in one vertical strip, check it the day before or a few hours before you tee off, and pick the best window to play.
+A vertical strip lets you scroll through time, from the last two hours (every 15 minutes) to the next 15 days. Move along it and the map follows: nearby cities, rain radar and conditions at that exact moment.
 
-WIND FIRST
-• Speed, gusts and the direction the wind blows from, for every hour
-• mph or km/h, set automatically from your location (change it any time)
-• Rain chance and temperature next to the wind
+WHAT YOU GET
+• Wind speed, gusts and the direction it blows from, for every hour
+• Rain in mm, temperature and sky for each hour and each day
+• Satellite map with nearby cities and live rain radar
+• Model agreement in %: eight global weather models are averaged, and the percentage shows how much they agree
+• Search any city or golf destination, or use your location
+• mph or km/h set automatically from your location, changeable in settings
+• Choose what to show on the strip, on the map and in the day bar
+• English and French
 
-PLAN YOUR ROUND
-• Conditions score from 0 to 100 for every hour
-• Best 3-hour window of each day over the next 7 days
-• Search any city, use your location, or jump to golf courses nearby
-
-PART OF THE SWINGUP FAMILY
-• Same look as the SwingUp rangefinder, with a direct link to it
-
-Forecasts come from weather models and are an estimate. They do not describe the state of a course; check with your club.
+Forecasts are an estimate from weather models. Check conditions with your club before you play.
 
 ## Français (France)
-**Titre :** Golf Weather : Vent & Départs  (≈26)
-**Description courte :** Le vent heure par heure pour les golfeurs : rafales, direction, meilleur départ.
+**Titre :** Golf Weather
+**Description courte :** Vent et direction, radar de pluie et prévisions à 15 jours sur carte satellite.
 **Description complète :**
-Golf Weather, la météo construite autour de ce qui compte sur le parcours : le vent.
-Vitesse, rafales et direction du vent heure par heure dans un ruban vertical. Consultez-la la veille ou quelques heures avant votre départ et choisissez le meilleur créneau.
-• Vent en premier : vitesse, rafales, direction pour chaque heure
-• mph ou km/h selon votre localisation, modifiable
-• Risque de pluie et température à côté du vent
-• Note de conditions de 0 à 100 et meilleur créneau de 3 h sur 7 jours
-• Recherche de ville, localisation, parcours de golf proches
-• Même univers que le télémètre SwingUp, avec lien direct
-Les prévisions sont une estimation issue de modèles météo et ne décrivent pas l'état du parcours.
+Golf Weather affiche la météo comme on la lit sur le parcours : vent, pluie et soleil, heure par heure, sur une carte satellite.
+
+Un ruban vertical permet de parcourir le temps, des deux dernières heures (toutes les 15 minutes) aux 15 prochains jours. La carte suit : villes proches, radar de pluie et conditions à l'instant choisi.
+
+CE QUE VOUS OBTENEZ
+• Vitesse du vent, rafales et direction d'où il souffle, pour chaque heure
+• Pluie en mm, température et ciel pour chaque heure et chaque jour
+• Carte satellite avec villes proches et radar de pluie en direct
+• Accord des modèles en % : huit modèles météo mondiaux sont moyennés, le pourcentage indique leur degré d'accord
+• Recherche d'une ville ou d'une destination de golf, ou votre position
+• mph ou km/h selon votre position, modifiable dans les réglages
+• Choix de ce qui s'affiche sur le ruban, la carte et la barre des jours
+• Français et anglais
+
+Les prévisions sont une estimation issue de modèles météo. Renseignez-vous auprès de votre club avant de jouer.
 
 ## À renseigner dans la Play Console
 - Catégorie : Météo (ou Sports). Gratuite, sans publicité pour l'instant.
