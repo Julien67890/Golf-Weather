@@ -90,6 +90,16 @@ const circ=a=>{if(!a.length)return null;const x=a.reduce((s,d)=>s+Math.sin(d*Mat
 const esc=s=>String(s).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
 const fmt=(x,d=0)=>x==null||isNaN(x)?"–":x.toFixed(d).replace(".",FR?",":".");
 async function getJSON(url){const r=await fetch(url);if(!r.ok){let m="erreur "+r.status;try{const j=await r.json();if(j.reason)m+=" : "+j.reason}catch(e){}throw new Error(m)}return r.json()}
+/* cache des prévisions (Cache API) + pause après une erreur 429 : on ne redemande pas à Open-Meteo ce qu'on a déjà, et on garde les dernières données si la limite est atteinte */
+const CK="gw-api-v1",coolEnd=()=>{try{return+localStorage.getItem("gw-cool")||0}catch(e){return 0}};
+async function cachedJSON(url,ttl){
+  let c=null,hit=null;try{c=await caches.open(CK);hit=await c.match(url)}catch(e){}
+  const ts=hit?+hit.headers.get("x-gw-ts")||0:0,old=async()=>{if(!hit)return null;try{const d=await hit.clone().json();d.__stale=ts;return d}catch(e){return null}};
+  if(hit&&Date.now()-ts<ttl){const d=await old();if(d){delete d.__stale;return d}}
+  if(Date.now()<coolEnd()){const d=await old();if(d)return d;throw new Error("erreur 429 : limite de requêtes atteinte, réessayez plus tard")}
+  try{const d=await getJSON(url);try{await c?.put(url,new Response(JSON.stringify(d),{headers:{"content-type":"application/json","x-gw-ts":String(Date.now())}}))}catch(e){}return d}
+  catch(e){if(/erreur 429/.test(e.message)){try{localStorage.setItem("gw-cool",String(Date.now()+15*60e3))}catch(_){}}const d=await old();if(d)return d;throw e}
+}
 const wrapLon=x=>((x+540)%360)-180,okLL=p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90;
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 /* icônes */
@@ -276,7 +286,7 @@ function card(name,v,dd,nt,hl){
   const row=OPM.temp||OPM.rain?`<div class="r2">${OPM.temp?`<span>${temp}</span>`:""}${OPM.rain?rain:""}</div>`:"";
   return`<div class="card${hl?" hl":""}${sunny?" sun":""}">${OPM.sky?ico(v.code,nt):""}<div><em>${esc(name)}</em>${row}${wind}${OPM.agree&&v.n>=2?`<small class="ag">${agr(v)} %</small>`:""}</div></div>`;
 }
-const cityData={};let cityMarks=[];
+const cityData={},cityBusy=new Set();let cityMarks=[];
 function pickCities(){
   cities.clearLayers();cityMarks=[];const size=map.getSize(),w=100,h=64,taken=[];
   if(place){const q=map.latLngToContainerPoint([place.lat,place.lon]);taken.push({x:q.x,y:q.y-40,w:150,h:96})}
@@ -285,11 +295,16 @@ function pickCities(){
     if(taken.some(o=>Math.abs(o.x-q.x)<(o.w+w)/2&&Math.abs(o.y-q.y)<(o.h+h)/2))continue;taken.push({x:q.x,y:q.y,w,h});
     cityMarks.push({c,key:"",m:L.marker([c[1],c[2]],{title:c[0],icon:L.divIcon({className:"city",iconSize:[w,h],html:""})}).on("click",()=>setPlace({name:c[0],lat:c[1],lon:c[2],keep:true})).addTo(cities)})}
   update(curH);
-  const todo=cityMarks.map(o=>o.c).filter(c=>!cityData[c[0]]);
-  if(todo.length)getJSON(API+`&latitude=${todo.map(c=>c[1])}&longitude=${todo.map(c=>c[2])}&models=${KEYS}&forecast_days=15&hourly=temperature_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant`)
-    .then(d=>{[].concat(d).forEach((x,j)=>cityData[todo[j][0]]=rows(x,true));cityMarks.forEach(o=>o.key="");update(curH)}).catch(()=>{});
+  const todo=cityMarks.map(o=>o.c).filter(c=>!cityData[c[0]]&&!cityBusy.has(c[0]));
+  todo.forEach(c=>cityBusy.add(c[0]));
+  (async()=>{let n=0;const worker=async()=>{while(n<todo.length){const c=todo[n++];
+    try{const d=await cachedJSON(API+`&latitude=${c[1]}&longitude=${c[2]}&models=${KEYS.slice(0,4)}&forecast_days=15&hourly=temperature_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant`,60*60e3);
+      cityData[c[0]]=rows(d,true);cityMarks.forEach(o=>o.key="");update(curH)}catch(e){}
+    cityBusy.delete(c[0])}};
+    await Promise.all([worker(),worker(),worker()])})();
 }
-map.on("moveend",pickCities);
+let cityTimer=0;
+map.on("moveend",()=>{clearTimeout(cityTimer);cityTimer=setTimeout(pickCities,700)});
 
 /* l'en-tête répond en une phrase pour l'instant sous le curseur */
 function update(h){
@@ -352,8 +367,8 @@ async function setPlace(p){
   if(!p.keep){map.setView([p.lat,p.lon],7.5,{animate:false});map.panBy([-Math.round(cwPx()/2),-70],{animate:false})}else pickCities();
   loadRadar(p,id).catch(()=>{});
   try{
-    const q=ks=>API+`&latitude=${p.lat}&longitude=${p.lon}&models=${ks}&forecast_days=15&hourly=temperature_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code,sunrise,sunset,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant`;let d;try{d=await getJSON(q(KEYS))}catch(e1){d=await getJSON(q(KEYS.slice(0,4)))}
-    if(id!==seq)return;TZ=d.timezone||TZ;PF=mkPF(TZ);place.tz=TZ;setUnits();P=rows(d,true);await drawRibbon();renderDays();if(!setPlace.done){setPlace.done=1;$("col").scrollTop=yOf(0)}update(hOf($("col").scrollTop));
+    const q=ks=>API+`&latitude=${p.lat}&longitude=${p.lon}&models=${ks}&forecast_days=15&hourly=temperature_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code,sunrise,sunset,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant`;let d;try{d=await cachedJSON(q(KEYS),20*60e3)}catch(e1){if(!/erreur 400/.test(e1.message))throw e1;d=await cachedJSON(q(KEYS.slice(0,4)),20*60e3)}
+    if(id!==seq)return;TZ=d.timezone||TZ;PF=mkPF(TZ);place.tz=TZ;setUnits();P=rows(d,true);if(d.__stale)$("msg").textContent=tr("Limite de requêtes atteinte : données de ","Request limit reached: data from ")+new Date(d.__stale).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+".";await drawRibbon();renderDays();if(!setPlace.done){setPlace.done=1;$("col").scrollTop=yOf(0)}update(hOf($("col").scrollTop));
   }catch(e){if(id===seq){P=null;$("days").innerHTML="";const c=$("rib").getContext("2d");c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,$("rib").width,$("rib").height);ROWS=[];update(curH);$("msg").textContent=tr("Prévisions indisponibles","Forecast unavailable")+" ("+e.message+")."}}
 }
 map.on("click",async e=>{const p={name:tr("Point choisi","Selected point"),lat:+e.latlng.lat.toFixed(4),lon:+wrapLon(e.latlng.lng).toFixed(4),keep:true};
