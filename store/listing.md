@@ -3,7 +3,7 @@
 Compte développeur : celui de l'adresse « développement24.web… » (EMQGroup). Adresse de contact : developpement24.web@gmail.com (dictée à l oral, orthographe à vérifier).
 
 ## English (United States) — langue par défaut
-**Title (30 max):** Golf Weather: Wind & Tee Times  (30)
+**Title (30 max):** Golf Weather  (12)
 **Short description (80 max):** Hourly wind, gusts and direction for golfers. Find your best tee time. (≈72)
 **Full description:**
 Golf Weather is the forecast built around what matters on the course: the wind.
