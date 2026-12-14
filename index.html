@@ -143,11 +143,14 @@ function night(t){const d=dayOf(P,t);if(d?.rise&&d?.set)return t<d.rise||t>d.set
   const h=+local(t).slice(11,13);return h<8||h>=18}
 /* le radar corrige la pluie du lieu pendant sa fenêtre (2 h passées + 2 h prévues) : sans écho sur le lieu alors qu'un nuage passe à côté → pas de pluie ; écho sur le lieu → au moins de la pluie faible */
 function radarFix(v,t){
-  if(!radar||!v||v.daily)return v;const F=radar.frames;if(t<F[0].time-6e5)return v;
-  const r=radarAt(t);if(!r||r.f.nw<200)return v;const q=sample(r.f.px,r.dx,r.dy);if(!q)return v;
-  if(!q.wet&&(v.rain>0||WET(v.code)))return{...v,rain:0,wet:0,code:WET(v.code)?3:v.code,key:v.key+"r0"};
-  if(q.wet&&v.rain<.3)return{...v,rain:.3,wet:Math.max(v.wet,.5),code:WET(v.code)?v.code:61,key:v.key+"r1"};
-  return v}
+  if(!radar||!radar.cov||!v||v.daily)return v;if(t<radar.frames[0].time-6e5)return v;
+  const r=radarAt(t);if(!r)return v;const q=sample(r.f.px,r.dx,r.dy);if(!q)return v;
+  /* observé : le radar fait foi ; prévu : sa part diminue avec l'horizon (le modèle reprend la main vers +2 h) */
+  const w=t<=NOW?1:Math.max(0,1-(t-NOW)/(2.25*HR)),rain=w*q.mm+(1-w)*v.rain,wet=w*(q.mm>=.1?1:0)+(1-w)*v.wet;
+  let code=v.code;
+  if(rain<.1){if(WET(code))code=3}
+  else if(!WET(code)||w>.5){code=v.temp<=.5?(rain>=2.5?73:71):rain>=7.6?65:rain>=2.5?63:61;if(w<=.5&&SNOW(v.code))code=v.code}
+  return{...v,rain,wet,code,key:v.key+"r"+(code)+Math.round(rain*10)}}
 function valueAt(PP,t,limitH){const v=valueAt0(PP,t,limitH);return PP===P?radarFix(v,t):v}
 function valueAt0(P,t,limitH){
   if(!P)return null;const {H,D}=P;
@@ -236,7 +239,8 @@ map.on("baselayerchange",e=>{store("fond2",e.name);map.getContainer().classList.
 const cities=L.layerGroup().addTo(map);let meMark=null,place=null,seq=0,curH=0,radar=null,over=null;
 const SIZE=512,G=128;
 const img=src=>new Promise((ok,ko)=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>ok(i);i.onerror=()=>ko(new Error("image"));i.src=src});
-function grid(px){const g=new Float32Array(G*G),k=SIZE/G;for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){const o=(y*SIZE+x)*4,a=px[o+3];if(a>100)g[(y/k|0)*G+(x/k|0)]+=(a/255)*(1.5-(px[o]+px[o+1]+px[o+2])/765)/(k*k)}return g}
+const dbz=(px,o)=>px[o+3]>100?px[o]-32:-99;
+function grid(px){const g=new Float32Array(G*G),k=SIZE/G;for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){const d=dbz(px,(y*SIZE+x)*4);if(d>=5)g[(y/k|0)*G+(x/k|0)]+=Math.min(1,(d-5)/40)/(k*k)}return g}
 function motion(frames){
   const R=15,pairs=[];for(let i=0;i+3<frames.length;i++)pairs.push([frames[i],frames[i+3]]);
   if(!pairs.length||frames.at(-1).g.filter(v=>v>.05).length<50)return null;
@@ -249,7 +253,8 @@ function motion(frames){
   const sub=s=>{const l=E[(dy+R)*31+dx+R-s],r=E[(dy+R)*31+dx+R+s],q=l-2*e+r;return q>0?(l-r)/(2*q):0};
   return{x:(dx+sub(1))*k,y:(dy+sub(31))*k};
 }
-function sample(px,dx,dy){let wet=0,heavy=0;for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){const X=Math.round(256-dx)+x,Y=Math.round(256-dy)+y;if(X<0||Y<0||X>=SIZE||Y>=SIZE)return null;const o=(Y*SIZE+X)*4;if(px[o+3]>100){wet++;if(px[o]>px[o+2]+40)heavy++}}return{wet:wet>=4,heavy:heavy>=4}}
+const mmh=d=>d<7?0:Math.pow(Math.pow(10,Math.min(d,46)/10)/200,1/1.6);
+function sample(px,dx,dy){let sum=0,wt=0;const R=3;for(let y=-R;y<=R;y++)for(let x=-R;x<=R;x++){const X=Math.round(256-dx)+x,Y=Math.round(256-dy)+y;if(X<0||Y<0||X>=SIZE||Y>=SIZE)return null;const k=1/(1+x*x+y*y);sum+=k*mmh(dbz(px,(Y*SIZE+X)*4));wt+=k}const mm=sum/wt;return{mm,wet:mm>=.1,heavy:mm>=4}}
 
 async function loadRadar(p,id){
   const maps=await getJSON("https://api.rainviewer.com/public/weather-maps.json");
@@ -257,14 +262,20 @@ async function loadRadar(p,id){
   const frames=await Promise.all(maps.radar.past.map(async f=>{
     const c=document.createElement("canvas");c.width=c.height=SIZE;const x=c.getContext("2d",{willReadFrequently:true}),jobs=[];
     for(let tx=Math.floor(left/512);tx*512<left+SIZE;tx++)for(let ty=Math.floor(top/512);ty*512<top+SIZE;ty++)
-      jobs.push(img(`${maps.host}${f.path}/512/6/${tx}/${ty}/2/1_0.png`).then(i=>x.drawImage(i,tx*512-left,ty*512-top,512,512)));
-    await Promise.all(jobs);const px=x.getImageData(0,0,SIZE,SIZE).data;let nw=0;for(let o=3;o<px.length;o+=4)if(px[o]>100)nw++;return{time:f.time*1000,path:f.path,url:c.toDataURL(),px,g:grid(px),nw}}));
-  if(id!==seq)return;radar={frames,v:motion(frames),left,top,host:maps.host};if(P)await drawRibbon();update(curH);
+      jobs.push(img(`${maps.host}${f.path}/512/6/${tx}/${ty}/0/0_0.png`).then(i=>x.drawImage(i,tx*512-left,ty*512-top,512,512)));
+    await Promise.all(jobs);const px=x.getImageData(0,0,SIZE,SIZE).data;let nw=0;for(let o=3;o<px.length;o+=4)if(px[o]>100)nw++;return{time:f.time*1000,path:f.path,px,g:grid(px),nw}}));
+  if(id!==seq)return;
+  /* masque de couverture : transparent = zone couverte par un radar ; sans cela, « pas d'écho » ne veut rien dire */
+  let cov=false;try{const c=document.createElement("canvas");c.width=c.height=SIZE;const x=c.getContext("2d",{willReadFrequently:true}),jobs=[];
+    for(let tx=Math.floor(left/512);tx*512<left+SIZE;tx++)for(let ty=Math.floor(top/512);ty*512<top+SIZE;ty++)
+      jobs.push(img(`${maps.host}/v2/coverage/0/512/6/${tx}/${ty}/0/0_0.png`).then(i=>x.drawImage(i,tx*512-left,ty*512-top,512,512)));
+    await Promise.all(jobs);const m=x.getImageData(250,250,12,12).data;let a=0;for(let o=3;o<m.length;o+=4)a+=m[o];cov=a/(m.length/4)<128}catch(e){}
+  radar={frames,v:motion(frames),left,top,host:maps.host,cov};if(P)await drawRibbon();update(curH);
 }
 /* que montre le radar sur le lieu à l'instant t ? */
 function radarAt(t){
   if(!radar)return null;const F=radar.frames,last=F.at(-1);
-  if(t<=last.time){let f=F[0];for(const g of F)if(g.time<=t)f=g;return{f,dx:0,dy:0,est:false}}
+  if(t<=last.time){let f=F[0];for(const g of F)if(Math.abs(g.time-t)<Math.abs(f.time-t))f=g;return{f,dx:0,dy:0,est:false}}
   const dt=t-last.time;if(!radar.v||dt>2.25*HR)return null;return{f:last,dx:radar.v.x*dt,dy:radar.v.y*dt,est:true};
 }
 let rshift=[0,0];
@@ -280,7 +291,7 @@ function showRadar(t){
     rshift=[r.dx,r.dy];radarShift();
   }else if(over){over.remove();over=null;rshift=[0,0];radarShift()}
   if(!r)return null;
-  const q=sample(r.f.px,r.dx,r.dy);return q&&{...q,est:r.est};
+  const q=radar.cov?sample(r.f.px,r.dx,r.dy):null;return q&&{...q,est:r.est};
 }
 
 
@@ -320,7 +331,7 @@ function update(h){
   const when=Math.abs(h)<=2?local(t).slice(11,16)+(h<-.05?tr(" · radar observé"," · radar observed"):h>.05?tr(" · estimation radar"," · radar estimate"):tr(" · maintenant"," · now")):
     v?.daily?dayName(t,{weekday:"long",day:"numeric",month:"long"}):dayName(t,{weekday:"long",day:"numeric"})+" · "+local(t).slice(11,13)+(FR?" h":":00");
   let sky="",trust="";
-  if(rad)sky=rad.wet?(rad.heavy?tr("forte pluie","heavy rain"):tr("pluie","rain"))+(rad.est?tr(" attendue"," expected"):tr(" sur place"," overhead")):tr("pas de pluie au radar","no rain on radar");
+  if(rad)sky=rad.wet?(rad.heavy?tr("forte pluie","heavy rain"):tr("pluie","rain"))+(rad.est?tr(" attendue"," expected"):tr(" sur place"," overhead"))+(rad.wet?` · ${fmt(rad.mm,1)} mm/h`:""):tr("pas de pluie au radar","no rain on radar");
   else if(v){const w=v.wet;sky=(w>=.8?tr("pluie quasi certaine","rain almost certain"):w>=.5?tr("pluie probable","rain likely"):w>=.2?tr("pluie possible","rain possible"):tr("temps sec","dry"))+(w>=.2?` (${fmt(v.rain,1)} mm${v.daily?"":"/h"})`:"")}
   if(v){trust=v.n<2?tr("un seul modèle","single model"):agr(v)+" %"}
   const dkey=local(t).slice(0,10);if(dkey!==dayOn){dayOn=dkey;for(const b of $("days").children){const on=b.dataset.day===dkey;b.classList.toggle("on",on);if(on)b.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})}}
