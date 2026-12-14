@@ -102,7 +102,7 @@ function icon(c){const k=kind(c)[0];const body={sun:SUN(32,32,13),part:SUN(40,22
 /* données du lieu : 8 modèles mondiaux, on garde moyenne, minimum et maximum (l'écart = fiabilité) */
 const KEYS=["ecmwf_ifs025","ecmwf_aifs025_single","gfs_global","icon_global","gem_global","jma_gsm","ukmo_global_deterministic_10km","cma_grapes_global"];
 const API="https://api.open-meteo.com/v1/forecast?timezone=auto";
-const vals=(o,n,i)=>KEYS.map(k=>o[n+"_"+k]?.[i]).filter(v=>v!=null);
+const vals=(o,n,i)=>{const a=KEYS.map(k=>o[n+"_"+k]?.[i]).filter(v=>v!=null);if(a.length)return a;const b=o[n]?.[i];return b!=null?[b]:[]};
 const mean=v=>v.length?v.reduce((a,b)=>a+b,0)/v.length:null;
 const PREC=k=>["rain","shower","snow","storm"].includes(k);
 function vote(v){const n={};v.forEach(c=>{const i=kind(c)[0];n[i]=n[i]||{kd:i,n:0,c:c};n[i].n++;n[i].c=Math.min(n[i].c,c)});
@@ -120,10 +120,17 @@ function rows(d,hourlyVars){
 const agr=v=>{const r=Math.max(v.wet,1-v.wet),t=Math.max(0,1-(v.hi-v.lo)/8);return Math.round(50*r+50*t)};
 const WET=c=>c!=null&&((c>=51&&c<=67)||(c>=71&&c<=77)||(c>=80&&c<=86));
 const SNOW=c=>c!=null&&((c>=71&&c<=77)||c===85||c===86);
-function agree(r,limit){if(WET(r.code)&&r.rain<limit)r.code=3;else if(SNOW(r.code)&&r.hi>3)r.code=r.rain>=limit?(r.rain>=2.5?63:61):3;else if(r.code>=51&&r.code<=67&&r.code!==56&&r.code!==57&&r.code!==66&&r.code!==67&&r.hi<-3&&r.rain>=limit)r.code=71;return r}
+function agree(r,limit){const tw=r.daily?r.tmin:r.temp,tc=r.daily?r.temp:r.temp;if(WET(r.code)&&r.rain<limit)r.code=3;else if(SNOW(r.code)&&tw>3.5)r.code=r.rain>=limit?(r.rain>=2.5?63:61):3;else if(r.code>=51&&r.code<=67&&r.code!==56&&r.code!==57&&r.code!==66&&r.code!==67&&tc<-3&&r.rain>=limit)r.code=71;return r}
 const lerp=(a,b,k,f)=>a[f]==null?b[f]:b[f]==null?a[f]:a[f]+(b[f]-a[f])*k;
 const dayOf=(P,t)=>P?.D.find(r=>r.day===local(t).slice(0,10));
-function night(t){const d=dayOf(P,t);if(d?.rise&&d?.set)return t<d.rise||t>d.set;const h=+local(t).slice(11,13);return h<8||h>=18}
+function sunTimes(lat,lon,t){const d=new Date(t),J=Math.floor(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())/864e5)-10957.5+.5,g=(357.529+.98560028*J)*Math.PI/180,q=280.459+.98564736*J,L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*Math.PI/180,e=23.439*Math.PI/180,dec=Math.asin(Math.sin(e)*Math.sin(L)),eot=(q-(Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))*180/Math.PI+360)%360);
+  let E=((eot+180)%360+360)%360-180;const ph=lat*Math.PI/180,c=(Math.sin(-.833*Math.PI/180)-Math.sin(ph)*Math.sin(dec))/(Math.cos(ph)*Math.cos(dec));if(c>1)return{polar:"night"};if(c<-1)return{polar:"day"};
+  const H=Math.acos(c)*180/Math.PI/15,noon=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())+(12-lon/15-E*4/60)*36e5;return{rise:noon-H*36e5,set:noon+H*36e5,noon}}
+function night(t){const d=dayOf(P,t);if(d?.rise&&d?.set)return t<d.rise||t>d.set;
+  if(place&&Number.isFinite(place.lat)){let st=sunTimes(place.lat,place.lon,t);if(st.polar)return st.polar==="night";
+    const day=Date.UTC(new Date(t).getUTCFullYear(),new Date(t).getUTCMonth(),new Date(t).getUTCDate());
+    for(const k of[-1,0,1]){const x=sunTimes(place.lat,place.lon,t+k*864e5);if(x.polar)continue;if(t>=x.rise&&t<=x.set)return false}return true}
+  const h=+local(t).slice(11,13);return h<8||h>=18}
 function valueAt(P,t,limitH){
   if(!P)return null;const {H,D}=P;
   if(H.length&&t>=H[0].t&&t<=Math.min(H.at(-1).t,limitH)){const i=Math.min(H.length-2,Math.floor((t-H[0].t)/36e5)),a=H[i],b=H[i+1]||a,k=(t-a.t)/36e5,near=k<.5?a:b;
