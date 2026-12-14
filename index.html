@@ -103,7 +103,10 @@ const KEYS=["ecmwf_ifs025","ecmwf_aifs025_single","gfs_global","icon_global","ge
 const API="https://api.open-meteo.com/v1/forecast?timezone=auto";
 const vals=(o,n,i)=>KEYS.map(k=>o[n+"_"+k]?.[i]).filter(v=>v!=null);
 const mean=v=>v.length?v.reduce((a,b)=>a+b,0)/v.length:null;
-function vote(v){const n={};v.forEach(c=>{const i=kind(c)[0];n[i]=n[i]||{k:0,c};n[i].k++;n[i].c=Math.max(n[i].c,c)});const b=Object.values(n).sort((a,b)=>b.k-a.k||b.c-a.c)[0];return b?b.c:null}
+const PREC=k=>["rain","shower","snow","storm"].includes(k);
+function vote(v){const n={};v.forEach(c=>{const i=kind(c)[0];n[i]=n[i]||{kd:i,n:0,c:c};n[i].n++;n[i].c=Math.min(n[i].c,c)});
+  const all=Object.values(n),tot=v.length,ok=all.filter(o=>!PREC(o.kd)||o.n/tot>=.4),pool=ok.length?ok:all;
+  const b=pool.sort((a,b)=>b.n-a.n||a.c-b.c)[0];return b?b.c:null}
 function rows(d,hourlyVars){
   const off=d.utc_offset_seconds*1000,h=d.hourly,x=d.daily,H=[],D=[];
   h.time.forEach((t,i)=>{const T=vals(h,"temperature_2m",i);if(!T.length)return;const R=hourlyVars?vals(h,"precipitation",i+1):[];
@@ -114,8 +117,9 @@ function rows(d,hourlyVars){
 }
 /* accord des modèles en % : pluie oui/non (moitié) + écart de température (moitié) */
 const agr=v=>{const r=Math.max(v.wet,1-v.wet),t=Math.max(0,1-(v.hi-v.lo)/8);return Math.round(50*r+50*t)};
-const WET=c=>c!=null&&((c>=51&&c<=67)||(c>=80&&c<=82));
-function agree(r,limit){if(WET(r.code)&&r.rain<limit)r.code=3;return r}
+const WET=c=>c!=null&&((c>=51&&c<=67)||(c>=71&&c<=77)||(c>=80&&c<=86));
+const SNOW=c=>c!=null&&((c>=71&&c<=77)||c===85||c===86);
+function agree(r,limit){if(WET(r.code)&&r.rain<limit)r.code=3;else if(SNOW(r.code)&&r.hi>3)r.code=r.rain>=limit?(r.rain>=2.5?63:61):3;else if(r.code>=51&&r.code<=67&&r.code!==56&&r.code!==57&&r.code!==66&&r.code!==67&&r.hi<-3&&r.rain>=limit)r.code=71;return r}
 const lerp=(a,b,k,f)=>a[f]==null?b[f]:b[f]==null?a[f]:a[f]+(b[f]-a[f])*k;
 const dayOf=(P,t)=>P?.D.find(r=>r.day===local(t).slice(0,10));
 function night(t){const d=dayOf(P,t);if(d?.rise&&d?.set)return t<d.rise||t>d.set;const h=+local(t).slice(11,13);return h<8||h>=18}
