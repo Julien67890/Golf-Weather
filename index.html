@@ -179,7 +179,7 @@ async function drawRibbon(){
     const mm=v.rain,show=v.daily?mm>=.3:mm>=.1,mx=CW-28;
     x.textAlign="left";
     if(show){x.font="700 10px system-ui";x.fillStyle="#7DDCFF";x.fillText(fmt(mm,mm<10?1:0),mx,y-5);x.font="9px system-ui";x.fillText("mm",mx,y+6)}
-    else{x.font="500 9px system-ui";x.fillStyle="rgba(247,242,229,.45)";x.fillText("0",mx,y)}}
+    else{x.font="700 10px system-ui";x.fillStyle="rgba(247,242,229,.45)";x.fillText("0",mx,y-5);x.font="9px system-ui";x.fillText("mm",mx,y+6)}}
   for(const t of days){const y=yOf((t-NOW)/HR);if(y<=0||y>=TOTAL)continue;
     x.font="700 11px system-ui";x.textAlign="center";const lab=dayName(t,{weekday:"long",day:"numeric"}),wd=x.measureText(lab).width+20;
     x.fillStyle="#0a4a2c";x.strokeStyle="rgba(247,242,229,.4)";x.lineWidth=1;x.beginPath();x.roundRect((CW-wd)/2,y-11,wd,22,11);x.fill();x.stroke();x.fillStyle="#F7F2E5";x.fillText(lab,CW/2,y+1)}
