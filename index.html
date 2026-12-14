@@ -88,7 +88,8 @@ const windSvg=(d,sz,v)=>`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" s
 const circ=a=>{if(!a.length)return null;const x=a.reduce((s,d)=>s+Math.sin(d*Math.PI/180),0),y=a.reduce((s,d)=>s+Math.cos(d*Math.PI/180),0);return(Math.atan2(x,y)*180/Math.PI+360)%360};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
 const fmt=(x,d=0)=>x==null||isNaN(x)?"–":x.toFixed(d).replace(".",FR?",":".");
-async function getJSON(url){const r=await fetch(url);if(!r.ok)throw new Error("erreur "+r.status);return r.json()}
+async function getJSON(url){const r=await fetch(url);if(!r.ok){let m="erreur "+r.status;try{const j=await r.json();if(j.reason)m+=" : "+j.reason}catch(e){}throw new Error(m)}return r.json()}
+const wrapLon=x=>((x+540)%360)-180,okLL=p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90;
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 /* icônes */
 const CLOUD=(y,f="#dbe7fb")=>`<path transform="translate(0 ${y})" fill="${f}" d="M17 46a11 11 0 0 1-1-22 16 16 0 0 1 30-4 13 13 0 0 1 3 26z"/>`;
@@ -323,17 +324,18 @@ let raf=0,snapT=0;$("col").onscroll=()=>{cancelAnimationFrame(raf);raf=requestAn
     if(best!=null&&Math.abs(best-y)>1&&Math.abs(best-y)<40)$("col").scrollTo({top:best,behavior:"smooth"})},140)};
 addEventListener("resize",()=>{const h=curH;layout();$("col").scrollTop=yOf(h)});
 async function setPlace(p){
+  p.lon=wrapLon(+p.lon);p.lat=+p.lat;if(!okLL(p)){$("msg").textContent=tr("Coordonnées invalides","Invalid coordinates");return}
   place=p;setUnits();const id=++seq;store("lieu",p);$("q").value=p.name;$("q").blur();$("sugg").hidden=true;$("msg").textContent="";
   radar=null;over?.remove();over=null;meMark?.remove();
   meMark=L.marker([p.lat,p.lon],{zIndexOffset:1000,interactive:false,icon:L.divIcon({className:"me",iconSize:[170,96],iconAnchor:[85,94],html:`<div class="card hl"><span>…</span></div><svg viewBox="0 0 34 42"><path d="M17 40S3 25 3 15a14 14 0 1 1 28 0c0 10-14 25-14 25Z" fill="#D93632" stroke="#fff" stroke-width="3"/><circle cx="17" cy="15" r="5.5" fill="#fff"/></svg>`})}).addTo(map);
   if(!p.keep){map.setView([p.lat,p.lon],7.5,{animate:false});map.panBy([-Math.round(cwPx()/2),-70],{animate:false})}else pickCities();
   loadRadar(p,id).catch(()=>{});
   try{
-    const d=await getJSON(API+`&latitude=${p.lat}&longitude=${p.lon}&models=${KEYS}&forecast_days=15&hourly=temperature_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code,sunrise,sunset,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant`);
+    const q=ks=>API+`&latitude=${p.lat}&longitude=${p.lon}&models=${ks}&forecast_days=15&hourly=temperature_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code,sunrise,sunset,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant`;let d;try{d=await getJSON(q(KEYS))}catch(e1){d=await getJSON(q(KEYS.slice(0,4)))}
     if(id!==seq)return;TZ=d.timezone||TZ;PF=mkPF(TZ);place.tz=TZ;setUnits();P=rows(d,true);await drawRibbon();renderDays();if(!setPlace.done){setPlace.done=1;$("col").scrollTop=yOf(0)}update(hOf($("col").scrollTop));
-  }catch(e){if(id===seq)$("msg").textContent=tr("Prévisions indisponibles","Forecast unavailable")+" ("+e.message+")."}
+  }catch(e){if(id===seq){P=null;$("days").innerHTML="";const c=$("rib").getContext("2d");c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,$("rib").width,$("rib").height);ROWS=[];update(curH);$("msg").textContent=tr("Prévisions indisponibles","Forecast unavailable")+" ("+e.message+")."}}
 }
-map.on("click",async e=>{const p={name:tr("Point choisi","Selected point"),lat:+e.latlng.lat.toFixed(4),lon:+e.latlng.lng.toFixed(4),keep:true};
+map.on("click",async e=>{const p={name:tr("Point choisi","Selected point"),lat:+e.latlng.lat.toFixed(4),lon:+wrapLon(e.latlng.lng).toFixed(4),keep:true};
   const rn=await revName(p.lat,p.lon);if(rn){p.name=rn.name;p.cc=rn.cc}setPlace(p)});
 $("q").onfocus=()=>$("q").select();
 function locate(){
