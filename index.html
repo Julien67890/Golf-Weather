@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0e4f94"><meta name="color-scheme" content="dark"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#073D25"><meta name="color-scheme" content="dark"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Golf Weather</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="assets/icon-192.png">
@@ -10,8 +10,8 @@
 :root{--weather-bg:#1a62ad;--weather-panel:#14609f;--weather-blue:#2d8ae0;--weather-cyan:#7DDCFF;--weather-text:#FFFFFF;--weather-muted:#d3e6fa;--weather-sun:#FFC928;--weather-border:rgba(255,255,255,.16);--cw:160px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#1a62ad;color:var(--weather-text);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-#map{position:fixed;inset:0;background:var(--weather-bg)}#map.sat .leaflet-tile-pane{filter:brightness(.85) saturate(.9)}
-header{position:fixed;z-index:1100;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) 12px 22px;background-image:linear-gradient(#0a3a70b3,#0a3a7040 40%,#0a3a70e6),var(--scene,none);background-position:0 0,center 62%;background-size:100% 100%,cover;background-repeat:no-repeat;background-color:var(--sky,#0e4f94);transition:background-color .8s;box-shadow:0 10px 26px #000a}
+#map{position:fixed;inset:0;background:linear-gradient(180deg,#0d5230,#1a62ad)}#map.sat .leaflet-tile-pane{filter:brightness(.85) saturate(.9)}
+header{position:fixed;z-index:1100;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) 12px 22px;background-image:linear-gradient(#073d2599,#073d2540 40%,#073d25d9),var(--scene,none);background-position:0 0,center 62%;background-size:100% 100%,cover;background-repeat:no-repeat;background-color:var(--sky,#073D25);transition:background-color .8s;box-shadow:0 10px 26px #000a}
 .search{display:flex;gap:8px;position:relative;z-index:10}
 .btn{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:14px;background:rgba(26,36,32,.92);color:var(--weather-text);border:1px solid var(--weather-border);box-shadow:0 6px 16px #0009;cursor:pointer;padding:0}.btn img{width:23px;height:23px}html.rhid{--cw:0px!important}html.rhid #col,html.rhid #colbg,html.rhid #sel,html.rhid #cur{display:none}
 #rhide{position:fixed;z-index:960;left:calc(var(--cw) - 1px);width:26px;height:44px;border-radius:0 14px 14px 0;border:1px solid var(--weather-border);border-left:0;background:rgba(14,76,148,.92);color:var(--weather-text);display:grid;place-items:center;padding:0;cursor:pointer;backdrop-filter:blur(8px)}
@@ -30,35 +30,35 @@ input[type=search]{flex:1;min-width:0;font:600 15px system-ui;color:var(--weathe
 #say .txt{min-width:0;flex:1}#say b{display:block;font-size:15px;font-weight:700;white-space:nowrap}#say span.wl{font-size:15px;font-weight:700;color:var(--weather-text);margin-top:4px}#say span.wl small{font-size:11px;font-weight:500;color:var(--weather-muted)}#say span{display:block;font-size:11.5px;color:#eaf3fd;margin-top:2px}
 #say b::first-letter,#say span::first-letter{text-transform:uppercase}
 #say .hero{width:58px;height:58px;flex:none;margin-right:-4px;filter:drop-shadow(0 6px 14px #0008)}
-#colbg{position:fixed;z-index:880;left:0;width:var(--cw);border-radius:0;background:linear-gradient(160deg,rgba(14,76,148,.97),rgba(36,132,222,.95));border:1px solid var(--weather-border);border-left:0;box-shadow:0 12px 32px #000b}
+#colbg{position:fixed;z-index:880;left:0;width:var(--cw);border-radius:0;background:linear-gradient(180deg,rgba(8,66,42,.97),rgba(18,100,120,.96) 55%,rgba(26,98,173,.96));border:1px solid var(--weather-border);border-left:0;box-shadow:0 12px 32px #000b}
 #sel{position:fixed;z-index:890;left:4px;width:calc(var(--cw) - 8px);height:42px;border-radius:16px;background:rgba(255,255,255,.2);border:1px solid rgba(255,201,40,.9);box-shadow:inset 3px 0 0 #FFC928;pointer-events:none}
 #col{position:fixed;z-index:900;left:0;width:var(--cw);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:0}#col::-webkit-scrollbar{display:none}
 #col canvas{display:block;width:var(--cw)}
 #cur{position:fixed;z-index:950;left:var(--cw);right:0;height:0;border-top:3px solid var(--weather-sun);pointer-events:none;box-shadow:0 0 10px #ffc92888}
 #cur::before{content:"";position:absolute;left:-8px;top:-10px;width:16px;height:16px;border-radius:50%;background:var(--weather-sun);box-shadow:0 0 12px #ffc928}
 .city,.me{display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .3s}.me{justify-content:flex-end}
-.card{display:flex;align-items:center;gap:4px;padding:3px 8px 3px 4px;border-radius:12px;background:rgba(14,76,148,.88);border:1px solid rgba(255,255,255,.22);box-shadow:0 8px 20px #0009;backdrop-filter:blur(12px);color:var(--weather-text);line-height:1.1;white-space:nowrap}
+.card{display:flex;align-items:center;gap:4px;padding:3px 8px 3px 4px;border-radius:12px;background:rgba(10,52,64,.9);border:1px solid rgba(255,255,255,.22);box-shadow:0 8px 20px #0009;backdrop-filter:blur(12px);color:var(--weather-text);line-height:1.1;white-space:nowrap}
 .card.sun{border:1.5px solid var(--weather-sun);box-shadow:0 0 12px #ffc92855,0 8px 20px #0009}
 .card img{width:22px;height:22px;flex:none}
 .card .cb{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
 .card .nm{display:flex;align-items:baseline;gap:4px;width:100%;justify-content:space-between}
 .card em{font:600 9px system-ui;font-style:normal;max-width:46px;overflow:hidden;text-overflow:ellipsis;opacity:.85}
 .card .ag{font:700 8.5px system-ui}
-.card .tp b{font:700 14px system-ui;letter-spacing:-.2px}.card .tp u{font:500 10px system-ui;text-decoration:none;opacity:.7;margin-left:3px}
+.card .tp{display:flex;align-items:baseline;gap:6px}.card .tp .rn{font:600 9px system-ui;color:var(--weather-cyan)}.card .tp .dry{font:500 9px system-ui;opacity:.65}.card .tp b{font:700 14px system-ui;letter-spacing:-.2px}.card .tp u{font:500 10px system-ui;text-decoration:none;opacity:.7;margin-left:3px}
 .card .mt{display:flex;align-items:center;gap:6px;font:600 9px system-ui}
-.card .mt .rn{color:var(--weather-cyan)}.card .mt .dry{opacity:.65;font-weight:500}.card .mt .wd{display:inline-flex;align-items:center;gap:2px}.card .mt .wd i{font-style:normal;font-weight:500;opacity:.7;margin-left:1px}
+.card .mt .rn{color:var(--weather-cyan)}.card .mt .dry{opacity:.65;font-weight:500}.card .mt .wd{display:inline-flex;align-items:center;gap:2px}.card .mt .wd i{font-style:normal;font-weight:500;opacity:.7;margin-left:1px}.card .mt .gu{opacity:.75;font-weight:500}
 .card.hl{background:linear-gradient(160deg,#FFFFFF,#dcecfb);color:#0b2a4f;border:1px solid #fff;padding:5px 11px 5px 5px;gap:7px;box-shadow:0 10px 26px #000b}
 .card.hl img{width:36px;height:36px;background:#1670c4;border-radius:50%;padding:4px}
 .card.hl em{font-size:10.5px;font-weight:700;opacity:1;max-width:96px}.card.hl .ag{font-size:10px}
-.card.hl .tp b{font-size:20px}.card.hl .tp u{font-size:12px}.card.hl .mt{font-size:10.5px;gap:8px}.card.hl .mt .rn{color:#1b6fa8}
+.card.hl .tp b{font-size:20px}.card.hl .tp u{font-size:12px}.card.hl .tp .rn,.card.hl .tp .dry{font-size:11px}.card.hl .tp .rn{color:#1670c4}.card.hl .mt{font-size:10.5px;gap:8px}
 .me svg{width:22px;height:27px;margin-top:4px;filter:drop-shadow(0 3px 6px #0009)}
 .leaflet-control-attribution{background:rgba(14,76,148,.85)!important;color:#eaf3fd!important;border:1px solid var(--weather-border);border-radius:12px;padding:2px 8px!important;margin:0 8px 6px 0!important;font-size:8.5px!important;line-height:1.5;max-width:calc(100vw - var(--cw) - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .leaflet-control-attribution a{color:#eaf3fd!important}
 .leaflet-top.leaflet-right{top:auto;bottom:calc(var(--dh,0px) + 30px)}.leaflet-bottom{bottom:var(--dh,0px)}
-#days{position:fixed;z-index:1000;left:0;right:0;bottom:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:#1a62ad;border-top:1px solid rgba(255,255,255,.14);box-shadow:0 -10px 26px #000a}#days::-webkit-scrollbar{display:none}
-#days button{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 10px 7px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);color:var(--weather-text);font:inherit;cursor:pointer;line-height:1.1}
-#days .g{display:flex;flex-direction:column;align-items:center;gap:3px;font:600 11px system-ui}#days .g>*{white-space:nowrap}#days .g .wd{display:inline-flex;align-items:center;gap:3px}#days .t{display:flex;align-items:baseline;gap:7px}#days .sk{display:flex;align-items:center;gap:6px}
-#days button.on{background:rgba(255,255,255,.22);border-color:#FFC928;box-shadow:inset 0 -3px 0 #FFC928}
+#days{position:fixed;z-index:1000;left:0;right:0;bottom:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:#0f2a3a;border-top:1px solid rgba(255,255,255,.14);box-shadow:0 -10px 26px #000a}#days::-webkit-scrollbar{display:none}
+#days button{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 10px 7px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:var(--weather-text);font:inherit;cursor:pointer;line-height:1.1}
+#days .g{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 11px system-ui}#days .g>*{white-space:nowrap}#days .wd{display:inline-flex;align-items:center;gap:3px}#days .gu{font-weight:500;color:var(--weather-muted)}#days .t{display:flex;align-items:baseline;gap:6px}
+#days button.on{background:rgba(255,255,255,.2);border-color:#FFC928;box-shadow:inset 0 -3px 0 #FFC928}
 #days small{font:600 10.5px system-ui;white-space:nowrap;color:var(--weather-muted)}#days small::first-letter{text-transform:uppercase}#days button.on small{color:#fff}
 #days img{width:26px;height:26px}#days b{font:700 15px system-ui}#days u{font:500 11px system-ui;text-decoration:none;color:var(--weather-muted);margin-left:3px}#days button.on u{color:#eaf3fd}
 #days i{font:700 11px system-ui;font-style:normal;color:var(--weather-cyan)}#days i.dry{color:var(--weather-muted);font-weight:500}
@@ -257,9 +257,10 @@ function card(name,v,dd,nt,hl){
   const daily=v.daily,temp=`<b>${fmtT(v.temp)}°</b>`+(daily?`<u>${fmtT(dd?.tmin??v.tmin)}°</u>`:"");
   const mm=v.rain,wet=daily?mm>=.3:mm>=.1,rain=wet?`<span class="rn">${fmt(mm,mm<10?1:0)} mm</span>`:`<span class="dry">${tr("sec","dry")}</span>`;
   const sunny=!nt&&!hl&&["sun","part"].includes(kind(v.code)[0])&&wname(v.code,false)==="sun";
-  const meta=[OPM.rain?rain:"",OPM.wind&&v.wind!=null?`<span class="wd">${windSvg(v.dir,hl?12:9,v.wind)}${fmtW(v.wind)}${hl?`<i>${spu()}</i>`:""}</span>`:""].join("");
+  const wi=OPM.wind&&v.wind!=null?`<span class="wd">${windSvg(v.dir,hl?12:9,v.wind)}${fmtW(v.wind)}${hl?`<i>${spu()}</i>`:""}</span>${v.gust!=null?`<span class="gu">${fmtW(v.gust)}</span>`:""}`:"";
   const a=OPM.agree&&v.n>=2?agr(v):null,ag=a==null?"":`<span class="ag" style="color:${acol(a,hl)}">${a}%</span>`;
-  return`<div class="card${hl?" hl":""}${sunny?" sun":""}">${OPM.sky?ico(v.code,nt):""}<div class="cb"><div class="nm"><em>${esc(name)}</em>${ag}</div>${OPM.temp?`<div class="tp">${temp}</div>`:""}${meta?`<div class="mt">${meta}</div>`:""}</div></div>`;
+  const l2=(OPM.temp?temp:"")+(OPM.rain?rain:"");
+  return`<div class="card${hl?" hl":""}${sunny?" sun":""}">${OPM.sky?ico(v.code,nt):""}<div class="cb"><div class="nm"><em>${esc(name)}</em>${ag}</div>${l2?`<div class="tp">${l2}</div>`:""}${wi?`<div class="mt">${wi}</div>`:""}</div></div>`;
 }
 const cityData={};let cityMarks=[];
 function pickCities(){
@@ -289,7 +290,7 @@ function update(h){
   const d=today,dk=d?kind(d.code)[0]:"cloud";
   /* couleur du ciel selon le temps de l'heure choisie (ou de la journée au-delà de 7 jours) et la nuit */
   const nt=night(t),code=v?.code??d?.code,ck=code==null?"cloud":kind(code)[0],hail=code>=96;
-  const skyc="#0e4f94";
+  const skyc="#073D25";
   const scene=hail||ck==="snow"?"snow":ck==="storm"?"storm":["rain","shower"].includes(ck)?"rain":ck==="fog"?"fog":nt?"night":ck==="cloud"?"cloud":"sun";
   const H=document.querySelector("header");H.style.setProperty("--sky",skyc);H.style.setProperty("--scene","url(assets/score-banner.svg)");
   document.querySelector('meta[name="theme-color"]').content=skyc;
@@ -310,7 +311,7 @@ function update(h){
 let dayOn="";
 function renderDays(){
   const today=local(NOW).slice(0,10),list=P.D.filter(r=>r.day>=today).slice(0,14);
-  $("days").innerHTML=list.map((r,i)=>`<button data-day="${r.day}"><small>${i?dayName(r.t,{weekday:"short",day:"numeric"}).replace(".",""):tr("Auj.","Today")}</small><span class="sk">${OPB.sky?ico(r.code,false):""}${OPB.agree&&r.n>=2?`<span style="color:${acol(agr(r))};font-weight:700;font-size:11px">${agr(r)}%</span>`:""}</span><span class="g">${OPB.temp||OPB.rain?`<span class="t">${OPB.temp?`<span><b>${fmtT(r.temp)}°</b><u>${fmtT(r.tmin)}°</u></span>`:""}${!OPB.rain?"":r.rain>=.3?`<i>${fmt(r.rain,r.rain<10?1:0)} mm</i>`:'<i class="dry">'+tr("sec","dry")+'</i>'}</span>`:""}${OPB.wind&&r.wind!=null?`<span class="wd">${windSvg(r.dir,11,r.wind)}${fmtW(r.wind)}</span>`:""}</span></button>`).join("");
+  $("days").innerHTML=list.map((r,i)=>`<button data-day="${r.day}"><small>${i?dayName(r.t,{weekday:"short",day:"numeric"}).replace(".",""):tr("Auj.","Today")}</small>${OPB.sky?ico(r.code,false):""}<span class="g">${OPB.temp||OPB.rain?`<span class="t">${OPB.temp?`<span><b>${fmtT(r.temp)}°</b><u>${fmtT(r.tmin)}°</u></span>`:""}${!OPB.rain?"":r.rain>=.3?`<i>${fmt(r.rain,r.rain<10?1:0)} mm</i>`:'<i class="dry">'+tr("sec","dry")+'</i>'}</span>`:""}${OPB.wind&&r.wind!=null?`<span class="t"><span class="wd">${windSvg(r.dir,11,r.wind)}${fmtW(r.wind)}</span>${r.gust!=null?`<span class="gu">${fmtW(r.gust)}</span>`:""}</span>`:""}${OPB.agree&&r.n>=2?`<span style="color:${acol(agr(r))};font-weight:700">${agr(r)}%</span>`:""}</span></button>`).join("");
   dayOn="";layout();pickCities();
 }
 $("days").onclick=e=>{const b=e.target.closest("[data-day]");if(!b)return;const r=P.D.find(x=>x.day===b.dataset.day);
@@ -361,7 +362,7 @@ $("rhide").onclick=()=>{const on=document.documentElement.classList.toggle("rhid
   const Ag=["agree",tr("Accord des modèles (%)","Model agreement (%)")],Sk=[["sky",tr("Ciel","Sky")],["temp",tr("Température","Temperature")]],Ra=["rain",tr("Pluie (mm)","Rain (mm)")],Wi=["wind",tr("Vent et direction","Wind and direction")];
   P0.innerHTML=`<b>${tr("Unités de vitesse","Speed units")}</b><div class="seg"><button data-u="auto">Auto</button><button data-u="met">km/h</button><button data-u="imp">mph</button></div>`+`<b class="h">${tr("Transparence du ruban","Strip transparency")}</b><input type="range" id="tr" min="0" max="70" step="5">`+sec(tr("Ruban","Strip"),"r",[...Sk,Wi,Ag],1)+sec(tr("Carte","Map"),"m",[...Sk,Ra,Wi,Ag])+sec(tr("Barre du bas","Bottom bar"),"b",[...Sk,Ra,Wi,Ag]);
   document.querySelector(".search").appendChild(P0);
-  const setTr=v=>{const a=1-v/100;$("colbg").style.background=`linear-gradient(160deg,rgba(14,76,148,${(.97*a).toFixed(2)}),rgba(36,132,222,${(.95*a).toFixed(2)}))`;$("colbg").style.backdropFilter=v>0?"blur(2px)":"none"};
+  const setTr=v=>{const a=1-v/100;$("colbg").style.background=`linear-gradient(180deg,rgba(8,66,42,${(.97*a).toFixed(2)}),rgba(18,100,120,${(.96*a).toFixed(2)}) 55%,rgba(26,98,173,${(.96*a).toFixed(2)}))`;$("colbg").style.backdropFilter=v>0?"blur(2px)":"none"};
   let tv=25;try{const x=localStorage.getItem("gw-tr");if(x!==null)tv=+x}catch(e){}
   $("tr").value=tv;setTr(tv);$("tr").oninput=e=>{tv=+e.target.value;setTr(tv);try{localStorage.setItem("gw-tr",tv)}catch(_){}};
   const O={r:OPT,m:OPM,b:OPB},K={r:"gw-rib",m:"gw-map",b:"gw-bar"};
