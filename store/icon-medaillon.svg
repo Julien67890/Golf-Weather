@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512">
+<defs>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d77a"/><stop offset=".5" stop-color="#c79a2b"/><stop offset="1" stop-color="#8a6416"/></linearGradient>
+<radialGradient id="gr" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#17703f"/><stop offset="1" stop-color="#073D25"/></radialGradient>
+<linearGradient id="hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f8a46"/><stop offset="1" stop-color="#0f5a33"/></linearGradient>
+<clipPath id="in"><circle cx="256" cy="256" r="150"/></clipPath>
+<path id="top" d="M 88 256 A 168 168 0 0 1 416 256"/>
+<path id="bot" d="M 70 256 A 186 186 0 0 0 442 256"/>
+</defs>
+<rect width="512" height="512" fill="#073D25"/>
+<circle cx="256" cy="256" r="250" fill="url(#gold)"/>
+<circle cx="256" cy="256" r="238" fill="#073D25"/>
+<circle cx="256" cy="256" r="232" fill="none" stroke="url(#gold)" stroke-width="3"/>
+<circle cx="256" cy="256" r="206" fill="url(#gr)"/>
+<circle cx="256" cy="256" r="155" fill="none" stroke="url(#gold)" stroke-width="4"/>
+<g font-family="Liberation Sans,DejaVu Sans,Arial,sans-serif" font-weight="800" fill="url(#gold)"><text x="93.5" y="174.1" font-size="44" text-anchor="middle" dominant-baseline="central" transform="rotate(-63.2 93.5 174.1)">G</text><text x="113.1" y="143.3" font-size="44" text-anchor="middle" dominant-baseline="central" transform="rotate(-51.8 113.1 143.3)">O</text><text x="138.4" y="117.1" font-size="44" text-anchor="middle" dominant-baseline="central" transform="rotate(-40.2 138.4 117.1)">L</text><text x="168.5" y="96.4" font-size="44" text-anchor="middle" dominant-baseline="central" transform="rotate(-28.8 168.5 96.4)">F</text><text x="237.8" y="74.9" font-size="44" text-anchor="middle" dominant-baseline="central" transform="rotate(-5.8 237.8 74.9)">W</text><text x="274.2" y="74.9" font-size="44" text-anchor="middle" dominant-baseline="central" transform="rotate(5.8 274.2 74.9)">E</text><text x="310.0" y="82.2" font-size="44" text-anchor="middle" dominant-baseline="central" transform="rotate(17.2 310.0 82.2)">A</text><text x="343.5" y="96.4" font-size="44" text-anchor="middle" dominant-baseline="central" transform="rotate(28.8 343.5 96.4)">T</text><text x="373.6" y="117.1" font-size="44" text-anchor="middle" dominant-baseline="central" transform="rotate(40.2 373.6 117.1)">H</text><text x="398.9" y="143.3" font-size="44" text-anchor="middle" dominant-baseline="central" transform="rotate(51.8 398.9 143.3)">E</text><text x="418.5" y="174.1" font-size="44" text-anchor="middle" dominant-baseline="central" transform="rotate(63.2 418.5 174.1)">R</text></g>
+<g font-family="Liberation Sans,DejaVu Sans,Arial,sans-serif" font-weight="800" fill="url(#gold)"><text x="73.7" y="309.6" font-size="30" text-anchor="middle" dominant-baseline="central" transform="rotate(73.6 73.7 309.6)">W</text><text x="84.7" y="338.1" font-size="30" text-anchor="middle" dominant-baseline="central" transform="rotate(64.4 84.7 338.1)">I</text><text x="100.0" y="364.4" font-size="30" text-anchor="middle" dominant-baseline="central" transform="rotate(55.2 100.0 364.4)">N</text><text x="119.3" y="388.0" font-size="30" text-anchor="middle" dominant-baseline="central" transform="rotate(46.0 119.3 388.0)">D</text><text x="168.0" y="424.4" font-size="30" text-anchor="middle" dominant-baseline="central" transform="rotate(27.6 168.0 424.4)">·</text><text x="225.6" y="443.6" font-size="30" text-anchor="middle" dominant-baseline="central" transform="rotate(9.2 225.6 443.6)">R</text><text x="256.0" y="446.0" font-size="30" text-anchor="middle" dominant-baseline="central" transform="rotate(-0.0 256.0 446.0)">A</text><text x="286.4" y="443.6" font-size="30" text-anchor="middle" dominant-baseline="central" transform="rotate(-9.2 286.4 443.6)">I</text><text x="316.0" y="436.3" font-size="30" text-anchor="middle" dominant-baseline="central" transform="rotate(-18.4 316.0 436.3)">N</text><text x="369.8" y="408.1" font-size="30" text-anchor="middle" dominant-baseline="central" transform="rotate(-36.8 369.8 408.1)">·</text><text x="412.0" y="364.4" font-size="30" text-anchor="middle" dominant-baseline="central" transform="rotate(-55.2 412.0 364.4)">S</text><text x="427.3" y="338.1" font-size="30" text-anchor="middle" dominant-baseline="central" transform="rotate(-64.4 427.3 338.1)">U</text><text x="438.3" y="309.6" font-size="30" text-anchor="middle" dominant-baseline="central" transform="rotate(-73.6 438.3 309.6)">N</text></g>
+<g clip-path="url(#in)">
+<rect x="100" y="100" width="312" height="312" fill="#0b4a2c" opacity=".0"/>
+<path d="M90 330 Q256 285 422 330 V420 H90Z" fill="url(#hill)"/>
+<ellipse cx="318" cy="338" rx="26" ry="7" fill="#052e1b"/>
+<g stroke="#ffc83d" stroke-width="7" stroke-linecap="round"><path d="M214 140v-14M250 154l10-10M178 154l-10-10M286 190h14M142 190h-14"/></g>
+<circle cx="214" cy="190" r="34" fill="#ffc83d"/>
+<g fill="#F7F2E5"><circle cx="178" cy="262" r="28"/><circle cx="218" cy="248" r="36"/><circle cx="258" cy="268" r="26"/><rect x="138" y="258" width="148" height="38" rx="19"/></g>
+<path d="M150 318H236M176 336H262" stroke="#80C936" stroke-width="7" stroke-linecap="round"/>
+<rect x="314" y="150" width="6" height="190" rx="3" fill="url(#gold)"/>
+<path d="M320 152 L378 172 L320 198Z" fill="#b3202b"/>
+<circle cx="317" cy="148" r="6" fill="url(#gold)"/>
+</g>
+<circle cx="52" cy="256" r="5" fill="url(#gold)"/><circle cx="460" cy="256" r="5" fill="url(#gold)"/>
+</svg>
