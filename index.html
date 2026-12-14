@@ -215,7 +215,7 @@ const useBase=n=>{BASES[n].addTo(map);map.getContainer().classList.toggle("sat",
 let base=store("fond2");if(!BASES[base])base="Relief";useBase(base);
 L.control.layers(BASES,null,{position:"topright"}).addTo(map);
 map.on("baselayerchange",e=>{store("fond2",e.name);map.getContainer().classList.toggle("sat",e.name==="Satellite")});
-const cities=L.layerGroup().addTo(map);let meMark=null,place=null,seq=0,curH=0,radar=null,over=null,rmeta=null;
+const cities=L.layerGroup().addTo(map);let meMark=null,place=null,seq=0,curH=0,radar=null,over=null;
 const SIZE=512,G=128;
 const img=src=>new Promise((ok,ko)=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>ok(i);i.onerror=()=>ko(new Error("image"));i.src=src});
 function grid(px){const g=new Float32Array(G*G),k=SIZE/G;for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){const o=(y*SIZE+x)*4,a=px[o+3];if(a>100)g[(y/k|0)*G+(x/k|0)]+=(a/255)*(1.5-(px[o]+px[o+1]+px[o+2])/765)/(k*k)}return g}
@@ -235,14 +235,13 @@ function sample(px,dx,dy){let wet=0,heavy=0;for(let y=-2;y<=2;y++)for(let x=-2;x
 
 async function loadRadar(p,id){
   const maps=await getJSON("https://api.rainviewer.com/public/weather-maps.json");
-  if(id===seq){rmeta={host:maps.host,list:[...(maps.radar.past||[]),...(maps.radar.nowcast||[])].map(f=>({time:f.time*1000,path:f.path}))};update(curH)}
   const n=256*128,s=Math.sin(p.lat*Math.PI/180),left=Math.round((p.lon+180)/360*n-256),top=Math.round((.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n-256);
   const frames=await Promise.all(maps.radar.past.map(async f=>{
     const c=document.createElement("canvas");c.width=c.height=SIZE;const x=c.getContext("2d",{willReadFrequently:true}),jobs=[];
     for(let tx=Math.floor(left/512);tx*512<left+SIZE;tx++)for(let ty=Math.floor(top/512);ty*512<top+SIZE;ty++)
       jobs.push(img(`${maps.host}${f.path}/512/6/${tx}/${ty}/2/1_0.png`).then(i=>x.drawImage(i,tx*512-left,ty*512-top,512,512)));
-    await Promise.all(jobs);const px=x.getImageData(0,0,SIZE,SIZE).data;return{time:f.time*1000,url:c.toDataURL(),px,g:grid(px)}}));
-  if(id!==seq)return;radar={frames,v:motion(frames),left,top};update(curH);
+    await Promise.all(jobs);const px=x.getImageData(0,0,SIZE,SIZE).data;return{time:f.time*1000,path:f.path,url:c.toDataURL(),px,g:grid(px)}}));
+  if(id!==seq)return;radar={frames,v:motion(frames),left,top,host:maps.host};update(curH);
 }
 /* que montre le radar sur le lieu à l'instant t ? */
 function radarAt(t){
@@ -250,13 +249,19 @@ function radarAt(t){
   if(t<=last.time){let f=F[0];for(const g of F)if(g.time<=t)f=g;return{f,dx:0,dy:0,est:false}}
   const dt=t-last.time;if(!radar.v||dt>2.25*HR)return null;return{f:last,dx:radar.v.x*dt,dy:radar.v.y*dt,est:true};
 }
+let rshift=[0,0];
+const radarShift=()=>{const p=map.getPane("radar");if(p)p.style.transform=`translate(${rshift[0]*2**(map.getZoom()-7)}px,${rshift[1]*2**(map.getZoom()-7)}px)`};
 function showRadar(t){
-  /* couche radar : vraies tuiles RainViewer (pas d'image carrée), image la plus proche de l'heure affichée, visible jusqu'à ~2 h */
-  let f=null;
-  if(rmeta){let b=1e18;for(const g of rmeta.list){const d=Math.abs(g.time-t);if(d<b){b=d;f=g}}if(b>.4*HR)f=null}
-  if(f){if(!over||over._gwp!==f.path){const o=L.tileLayer(`${rmeta.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{opacity:.7,maxNativeZoom:7,maxZoom:18,zIndex:5,attribution:"Radar © RainViewer"});o._gwp=f.path;o.addTo(map);const old=over;over=o;if(old)setTimeout(()=>old.remove(),350)}}
-  else if(over){over.remove();over=null}
-  const r=radarAt(t);if(!r)return null;
+  /* couche radar : vraies tuiles RainViewer ; au-delà de l'heure actuelle, la dernière image est décalée selon le déplacement mesuré des nuages (jusqu'à ~2 h) */
+  if(!map.getPane("radar")){const p=map.createPane("radar");p.style.zIndex=250;p.style.pointerEvents="none";map.on("zoom zoomend",radarShift)}
+  const r=radarAt(t);
+  if(r){
+    const fade=t>NOW+2*HR?Math.max(0,1-(t-NOW-2*HR)/(.25*HR)):1;
+    if(!over||over._gwp!==r.f.path){const o=L.tileLayer(`${radar.host}${r.f.path}/256/{z}/{x}/{y}/2/1_1.png`,{pane:"radar",opacity:.75*fade,maxNativeZoom:7,maxZoom:18,keepBuffer:6,attribution:"Radar © RainViewer"});o._gwp=r.f.path;o.addTo(map);const old=over;over=o;if(old)setTimeout(()=>old.remove(),350)}
+    else over.setOpacity(.75*fade);
+    rshift=[r.dx,r.dy];radarShift();
+  }else if(over){over.remove();over=null;rshift=[0,0];radarShift()}
+  if(!r)return null;
   const q=sample(r.f.px,r.dx,r.dy);return q&&{...q,est:r.est};
 }
 
@@ -342,7 +347,7 @@ addEventListener("resize",()=>{const h=curH;layout();$("col").scrollTop=yOf(h)})
 async function setPlace(p){
   p.lon=wrapLon(+p.lon);p.lat=+p.lat;if(!okLL(p)){$("msg").textContent=tr("Coordonnées invalides","Invalid coordinates");return}
   place=p;setUnits();const id=++seq;store("lieu",p);$("q").value=p.name;$("q").blur();$("sugg").hidden=true;$("msg").textContent="";
-  radar=null;rmeta=null;over?.remove();over=null;meMark?.remove();
+  radar=null;over?.remove();over=null;meMark?.remove();
   meMark=L.marker([p.lat,p.lon],{zIndexOffset:1000,interactive:false,icon:L.divIcon({className:"me",iconSize:[170,96],iconAnchor:[85,94],html:`<div class="card hl"><span>…</span></div><svg viewBox="0 0 34 42"><path d="M17 40S3 25 3 15a14 14 0 1 1 28 0c0 10-14 25-14 25Z" fill="#D93632" stroke="#fff" stroke-width="3"/><circle cx="17" cy="15" r="5.5" fill="#fff"/></svg>`})}).addTo(map);
   if(!p.keep){map.setView([p.lat,p.lon],7.5,{animate:false});map.panBy([-Math.round(cwPx()/2),-70],{animate:false})}else pickCities();
   loadRadar(p,id).catch(()=>{});
