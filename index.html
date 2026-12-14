@@ -9,7 +9,7 @@
 <style>
 :root{--weather-bg:#111816;--weather-panel:#1a2420;--weather-blue:#2a8a57;--weather-cyan:#7DDCFF;--weather-text:#F7F2E5;--weather-muted:#c9c4b5;--weather-sun:#FFC928;--weather-border:rgba(247,242,229,.16);--cw:160px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--weather-bg);color:var(--weather-text);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:#232725;color:var(--weather-text);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #map{position:fixed;inset:0;background:var(--weather-bg)}#map.sat .leaflet-tile-pane{filter:brightness(.85) saturate(.9)}
 header{position:fixed;z-index:1100;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) 12px 22px;background-image:linear-gradient(#0b1210b3,#0b121040 40%,#0b1210e6),var(--scene,none);background-position:0 0,center 62%;background-size:100% 100%,cover;background-repeat:no-repeat;background-color:var(--sky,#111816);transition:background-color .8s;box-shadow:0 10px 26px #000a}
 .search{display:flex;gap:8px;position:relative;z-index:10}
@@ -55,13 +55,13 @@ input[type=search]{flex:1;min-width:0;font:600 15px system-ui;color:var(--weathe
 .leaflet-control-attribution{background:rgba(17,24,22,.85)!important;color:#e6e1d3!important;border:1px solid var(--weather-border);border-radius:12px;padding:2px 8px!important;margin:0 8px 6px 0!important;font-size:8.5px!important;line-height:1.5;max-width:calc(100vw - var(--cw) - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .leaflet-control-attribution a{color:#e6e1d3!important}
 .leaflet-top.leaflet-right{top:auto;bottom:calc(var(--dh,0px) + 30px)}.leaflet-bottom{bottom:var(--dh,0px)}
-#days{position:fixed;z-index:1000;left:0;right:0;bottom:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(160deg,rgba(17,24,22,.98),rgba(28,37,33,.97));border-top:1px solid var(--weather-border);box-shadow:0 -10px 26px #000a}#days::-webkit-scrollbar{display:none}
-#days button{flex:0 0 auto;min-width:92px;display:flex;align-items:center;gap:7px;padding:5px 9px 5px 7px;border-radius:14px;background:rgba(247,242,229,.04);border:1px solid rgba(247,242,229,.14);color:var(--weather-text);font:inherit;cursor:pointer;line-height:1.1}
-#days .l{display:flex;flex-direction:column;align-items:center;gap:1px}#days .r{display:flex;flex-direction:column;align-items:flex-start;gap:1px}#days .x{display:flex;align-items:center;gap:5px;font:600 9.5px system-ui}#days .x .wd{display:inline-flex;align-items:center;gap:2px}
+#days{position:fixed;z-index:1000;left:0;right:0;bottom:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:#232725;border-top:1px solid rgba(247,242,229,.14);box-shadow:0 -10px 26px #000a}#days::-webkit-scrollbar{display:none}
+#days button{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 10px 7px;border-radius:14px;background:rgba(247,242,229,.05);border:1px solid rgba(247,242,229,.14);color:var(--weather-text);font:inherit;cursor:pointer;line-height:1.1}
+#days .g{display:grid;grid-template-columns:auto auto;column-gap:12px;row-gap:3px;align-items:center;justify-items:start;font:600 11px system-ui}#days .g>*{white-space:nowrap}#days .g .wd{display:inline-flex;align-items:center;gap:3px}
 #days button.on{background:rgba(128,201,54,.14);border-color:#80C936;box-shadow:inset 0 -3px 0 #80C936}
 #days small{font:600 10.5px system-ui;white-space:nowrap;color:var(--weather-muted)}#days small::first-letter{text-transform:uppercase}#days button.on small{color:#fff}
 #days img{width:26px;height:26px}#days b{font:700 15px system-ui}#days u{font:500 11px system-ui;text-decoration:none;color:var(--weather-muted);margin-left:3px}#days button.on u{color:#e6e1d3}
-#days i{font:700 10px system-ui;font-style:normal;color:var(--weather-cyan)}#days i.dry{color:var(--weather-muted);font-weight:500}
+#days i{font:700 11px system-ui;font-style:normal;color:var(--weather-cyan)}#days i.dry{color:var(--weather-muted);font-weight:500}
 .leaflet-control-layers{background:rgba(17,24,22,.94)!important;color:var(--weather-text);border:1px solid var(--weather-border)!important;border-radius:16px!important;box-shadow:0 8px 20px #000a!important}
 .leaflet-control-layers-toggle{background:url(assets/icons/layers.svg) center/24px no-repeat!important;width:40px!important;height:40px!important}
 .leaflet-control-layers-expanded{padding:8px 14px;font-size:15px;line-height:2}
@@ -310,7 +310,7 @@ function update(h){
 let dayOn="";
 function renderDays(){
   const today=local(NOW).slice(0,10),list=P.D.filter(r=>r.day>=today).slice(0,14);
-  $("days").innerHTML=list.map((r,i)=>`<button data-day="${r.day}"><span class="l"><small>${i?dayName(r.t,{weekday:"short",day:"numeric"}).replace(".",""):tr("Auj.","Today")}</small>${OPB.sky?ico(r.code,false):""}</span><span class="r">${OPB.temp?`<span><b>${fmtT(r.temp)}°</b><u>${fmtT(r.tmin)}°</u></span>`:""}${!OPB.rain?"":r.rain>=.3?`<i>${fmt(r.rain,r.rain<10?1:0)} mm</i>`:'<i class="dry">'+tr("sec","dry")+'</i>'}${(OPB.wind&&r.wind!=null)||(OPB.agree&&r.n>=2)?`<span class="x">${OPB.wind&&r.wind!=null?`<span class="wd">${windSvg(r.dir,10,r.wind)}${fmtW(r.wind)}</span>`:""}${OPB.agree&&r.n>=2?`<span style="color:${acol(agr(r))}">${agr(r)}%</span>`:""}</span>`:""}</span></button>`).join("");
+  $("days").innerHTML=list.map((r,i)=>`<button data-day="${r.day}"><small>${i?dayName(r.t,{weekday:"short",day:"numeric"}).replace(".",""):tr("Auj.","Today")}</small>${OPB.sky?ico(r.code,false):""}<span class="g">${OPB.temp?`<span><b>${fmtT(r.temp)}°</b><u>${fmtT(r.tmin)}°</u></span>`:""}${!OPB.rain?"":r.rain>=.3?`<i>${fmt(r.rain,r.rain<10?1:0)} mm</i>`:'<i class="dry">'+tr("sec","dry")+'</i>'}${OPB.wind&&r.wind!=null?`<span class="wd">${windSvg(r.dir,11,r.wind)}${fmtW(r.wind)}</span>`:""}${OPB.agree&&r.n>=2?`<span style="color:${acol(agr(r))};font-weight:700">${agr(r)}%</span>`:""}</span></button>`).join("");
   dayOn="";layout();pickCities();
 }
 $("days").onclick=e=>{const b=e.target.closest("[data-day]");if(!b)return;const r=P.D.find(x=>x.day===b.dataset.day);
