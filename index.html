@@ -130,7 +130,7 @@ function rows(d,hourlyVars){
 const agr=v=>{const r=Math.max(v.wet,1-v.wet),t=Math.max(0,1-(v.hi-v.lo)/8);return Math.round(50*r+50*t)};
 const WET=c=>c!=null&&((c>=51&&c<=67)||(c>=71&&c<=77)||(c>=80&&c<=86));
 const SNOW=c=>c!=null&&((c>=71&&c<=77)||c===85||c===86);
-function agree(r,limit){const tw=r.daily?r.tmin:r.temp,tc=r.daily?r.temp:r.temp;if(WET(r.code)&&r.rain<limit)r.code=3;else if(SNOW(r.code)&&tw>3.5)r.code=r.rain>=limit?(r.rain>=2.5?63:61):3;else if(r.code>=51&&r.code<=67&&r.code!==56&&r.code!==57&&r.code!==66&&r.code!==67&&tc<-3&&r.rain>=limit)r.code=71;return r}
+function agree(r,limit){const tw=r.daily?r.tmin:r.temp,tc=r.daily?r.temp:r.temp;if(WET(r.code)&&r.rain<limit)r.code=3;else if(SNOW(r.code)&&(tw>3.5||(r.daily&&r.temp>5)))r.code=r.rain>=limit?(r.rain>=2.5?63:61):3;else if(r.code>=51&&r.code<=67&&r.code!==56&&r.code!==57&&r.code!==66&&r.code!==67&&tc<-3&&r.rain>=limit)r.code=71;return r}
 const lerp=(a,b,k,f)=>a[f]==null?b[f]:b[f]==null?a[f]:a[f]+(b[f]-a[f])*k;
 const dayOf=(P,t)=>P?.D.find(r=>r.day===local(t).slice(0,10));
 function sunTimes(lat,lon,t){const d=new Date(t),J=Math.floor(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())/864e5)-10957.5+.5,g=(357.529+.98560028*J)*Math.PI/180,q=280.459+.98564736*J,L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*Math.PI/180,e=23.439*Math.PI/180,dec=Math.asin(Math.sin(e)*Math.sin(L)),eot=(q-(Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))*180/Math.PI+360)%360);
