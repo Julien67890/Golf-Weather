@@ -347,7 +347,13 @@ function card(name,v,dd,nt,hl){
   const row=OPM.temp||OPM.rain?`<div class="r2">${OPM.temp?`<span>${temp}</span>`:""}${OPM.rain?rain:""}</div>`:"";
   return`<div class="card${hl?" hl":""}${sunny?" sun":""}">${OPM.sky?ico(v.code,nt):""}<div><em>${esc(name)}</em>${row}${wind}${OPM.agree&&v.n>=2?`<small class="ag">${agr(v)} %</small>`:""}</div></div>`;
 }
-const cityData={},cityBusy=new Set();let cityMarks=[];
+const cityData={},cityBusy=new Set();
+const ptNames=(()=>{try{return JSON.parse(localStorage.getItem("gw-ptn")||"{}")}catch(e){return{}}})();
+/* nom d'un point de grille : la localité qui le contient si on la connaît, sinon distance et direction depuis le lieu */
+function ptName(lat,lon){const k="pt:"+lat+","+lon;if(ptNames[k])return ptNames[k];if(!place)return"";
+  const R=6371,dl=(lat-place.lat)*Math.PI/180,dn=(lon-place.lon)*Math.PI/180,a=Math.sin(dl/2)**2+Math.cos(place.lat*Math.PI/180)*Math.cos(lat*Math.PI/180)*Math.sin(dn/2)**2,km=2*R*Math.asin(Math.sqrt(a));
+  const br=(Math.atan2(Math.sin(dn)*Math.cos(lat*Math.PI/180),Math.cos(place.lat*Math.PI/180)*Math.sin(lat*Math.PI/180)-Math.sin(place.lat*Math.PI/180)*Math.cos(lat*Math.PI/180)*Math.cos(dn))*180/Math.PI+360)%360;
+  return Math.round(imp?km*.621371:km)+(imp?" mi ":" km ")+compass(br)}let cityMarks=[];
 function pickCities(){
   cities.clearLayers();cityMarks=[];const size=map.getSize(),w=100,h=64,taken=[];
   if(place){const q=map.latLngToContainerPoint([place.lat,place.lon]);taken.push({x:q.x,y:q.y-40,w:150,h:96})}
@@ -355,6 +361,16 @@ function pickCities(){
     const hh=document.querySelector("header").offsetHeight;if(q.x<cwPx()+w/2+4||q.y<hh+h/2||q.x>size.x-w/2-4||q.y>size.y-$("days").offsetHeight-h/2-(q.x>size.x-110?100:44))continue;
     if(taken.some(o=>Math.abs(o.x-q.x)<(o.w+w)/2&&Math.abs(o.y-q.y)<(o.h+h)/2))continue;taken.push({x:q.x,y:q.y,w,h});
     cityMarks.push({c,key:"",m:L.marker([c[1],c[2]],{title:c[0],icon:L.divIcon({className:"city",iconSize:[w,h],html:""})}).on("click",()=>setPlace({name:c[0],lat:c[1],lon:c[2],keep:true})).addTo(cities)})}
+  /* là où la liste de villes est clairsemée : des points de prévision autour du lieu, sur une grille fixe (ils ne bougent pas quand on déplace la carte) */
+  if(place&&cityMarks.length<8){const z=map.getZoom(),deg=40*360/(256*2**z),st=[.02,.05,.1,.15,.2,.25,.3,.4,.5,.6,.75,1,1.25,1.5,2].find(v=>v>=deg)||2,b=map.getBounds(),hh=document.querySelector("header").offsetHeight,pts=[];
+    for(let la=Math.ceil(b.getSouth()/st)*st;la<=b.getNorth();la+=st)for(let lo=Math.ceil(b.getWest()/st)*st;lo<=b.getEast();lo+=st){const lat=+la.toFixed(3),lon=+lo.toFixed(3);pts.push([lat,lon,(lat-place.lat)**2+((lon-place.lon)*Math.cos(lat*Math.PI/180))**2])}
+    pts.sort((a,b)=>a[2]-b[2]);let added=0;
+    for(const [lat,lon] of pts){if(cityMarks.length>=28||added>=8)break;const q=map.latLngToContainerPoint([lat,lon]);
+      if(q.x<cwPx()+w/2+4||q.y<hh+h/2||q.x>size.x-w/2-4||q.y>size.y-$("days").offsetHeight-h/2-(q.x>size.x-110?100:44))continue;
+      if(taken.some(o=>Math.abs(o.x-q.x)<(o.w+w)/2&&Math.abs(o.y-q.y)<(o.h+h)/2))continue;taken.push({x:q.x,y:q.y,w,h});added++;
+      const c=["pt:"+lat+","+lon,lat,lon,0,ptName(lat,lon)];
+      cityMarks.push({c,key:"",m:L.marker([lat,lon],{title:c[4],icon:L.divIcon({className:"city",iconSize:[w,h],html:""})}).on("click",()=>setPlace({name:c[4],lat,lon,keep:true})).addTo(cities)});
+      if(!ptNames[c[0]])revName(lat,lon).then(r=>{if(!r?.name)return;ptNames[c[0]]=r.name;try{localStorage.setItem("gw-ptn",JSON.stringify(ptNames))}catch(e){}for(const o of cityMarks)if(o.c[0]===c[0]){o.c[4]=r.name;o.key=""}update(curH)})}}
   update(curH);
   const todo=cityMarks.map(o=>o.c).filter(c=>!cityData[c[0]]&&!cityBusy.has(c[0]));
   todo.forEach(c=>cityBusy.add(c[0]));
@@ -394,7 +410,7 @@ function update(h){
   for(const o of cityMarks){const el=o.m.getElement();if(!el)continue;el.style.opacity=showCities?1:0;if(!showCities)continue;
     const cv=valueAt(cityData[o.c[0]],t,LIMIT);const key=(cv?.key||"none")+(night(t)?"n":"");if(key===o.key)continue;o.key=key;
     const dd=dayOf(cityData[o.c[0]],t);
-    el.innerHTML=cv?card(o.c[0],cv,dd,night(t)):`<div class="card"><span>…</span></div>`}
+    el.innerHTML=cv?card(o.c[4]||o.c[0],cv,dd,night(t)):`<div class="card"><span>…</span></div>`}
 }
 
 /* récapitulatif des 14 prochains jours de la ville choisie */
