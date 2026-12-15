@@ -158,7 +158,7 @@ function radarFix(v,t){
   const w=t<=NOW?1:Math.max(0,1-(t-NOW)/(2.25*HR)),rain=w*q.mm+(1-w)*v.rain,wet=w*(q.mm>=.1?1:0)+(1-w)*v.wet;
   let code=v.code;
   if(rain<.1){if(WET(code))code=3}
-  else if(!WET(code)||w>.5){code=v.temp<=.5?(rain>=2.5?73:71):rain>=7.6?65:rain>=2.5?63:61;if(w<=.5&&SNOW(v.code))code=v.code}
+  else if(!WET(code)||w>.5){code=(v.temp<=.5||(w>.5&&q.snow&&v.temp<=3))?(rain>=2.5?73:71):rain>=7.6?65:rain>=2.5?63:61;if(w<=.5&&SNOW(v.code))code=v.code}
   return{...v,rain,wet,code,key:v.key+"r"+(code)+Math.round(rain*10)}}
 function valueAt(PP,t,limitH){const v=valueAt0(PP,t,limitH);return PP===P?radarFix(v,t):v}
 function valueAt0(P,t,limitH){
@@ -254,7 +254,8 @@ async function cachedImg(url){let c=null;try{c=await caches.open(RC);const h=awa
 async function pruneRadar(){try{const c=await caches.open(RC);for(const r of await c.keys()){const x=await c.match(r);if(Date.now()-(+x?.headers.get("x-gw-ts")||0)>(r.url.includes("/coverage/")?7*864e5:3*HR))await c.delete(r)}}catch(e){}}
 const sampleF=(f,dx,dy)=>f.px?sample(f.px,dx,dy):(Math.abs(dx)<.5&&Math.abs(dy)<.5?f.s0:null);
 const img=src=>new Promise((ok,ko)=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>ok(i);i.onerror=()=>ko(new Error("image"));i.src=src});
-const dbz=(px,o)=>px[o+3]>100?px[o]-32:-99;
+/* tuiles brutes RainViewer : valeur = dBZ + 32 ; au-delà de 127, même échelle décalée de 128 pour la neige */
+const dbz=(px,o)=>px[o+3]>100?(px[o]&127)-32:-99,isSnowPx=(px,o)=>px[o+3]>100&&px[o]>=128;
 function grid(px){const g=new Float32Array(G*G),k=SIZE/G;for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){const d=dbz(px,(y*SIZE+x)*4);if(d>=15)g[(y/k|0)*G+(x/k|0)]+=Math.min(1,(d-15)/35)/(k*k)}return g}
 function motion(frames){
   /* deux temps : recherche grossière sur une grille 64 × 64, puis affinage sur 128 × 128 autour du résultat (~10 fois moins de calcul) */
@@ -275,7 +276,7 @@ function motion(frames){
   return{x:(dx+sub(E.get((dx-1)+","+dy),E.get((dx+1)+","+dy)))*k,y:(dy+sub(E.get(dx+","+(dy-1)),E.get(dx+","+(dy+1))))*k};
 }
 const mmh=d=>d<7?0:Math.pow(Math.pow(10,Math.min(d,46)/10)/200,1/1.6);
-function sample(px,dx,dy){let sum=0,wt=0;const R=3;for(let y=-R;y<=R;y++)for(let x=-R;x<=R;x++){const X=Math.round(256-dx)+x,Y=Math.round(256-dy)+y;if(X<0||Y<0||X>=SIZE||Y>=SIZE)return null;const k=1/(1+x*x+y*y);sum+=k*mmh(dbz(px,(Y*SIZE+X)*4));wt+=k}const mm=sum/wt;return{mm,wet:mm>=.1,heavy:mm>=4}}
+function sample(px,dx,dy){let sum=0,wt=0,sn=0,wet=0;const R=3;for(let y=-R;y<=R;y++)for(let x=-R;x<=R;x++){const X=Math.round(256-dx)+x,Y=Math.round(256-dy)+y;if(X<0||Y<0||X>=SIZE||Y>=SIZE)return null;const o=(Y*SIZE+X)*4,k=1/(1+x*x+y*y),m=mmh(dbz(px,o));sum+=k*m;wt+=k;if(m>0){wet++;if(isSnowPx(px,o))sn++}}const mm=sum/wt;return{mm,wet:mm>=.1,heavy:mm>=4,snow:wet>0&&sn/wet>=.5}}
 
 async function loadRadar(p,id){
   const maps=await getJSON("https://api.rainviewer.com/public/weather-maps.json");
@@ -294,7 +295,7 @@ async function loadRadar(p,id){
     await Promise.all(jobs);const m=x.getImageData(250,250,12,12).data;let a=0;for(let o=3;o<m.length;o+=4)a+=m[o];cov=a/(m.length/4)<128}catch(e){}
   radar={frames,v:null,left,top,host:maps.host,cov:cov&&!frames.some(f=>f.bad)};if(P)await drawRibbon();update(curH);
   /* déplacement des nuages calculé après l'affichage, puis mémoire libérée : seule la dernière image reste entière */
-  setTimeout(()=>{if(radar?.frames!==frames)return;radar.v=motion(frames);frames.forEach((f,i)=>{f.g=null;if(i<frames.length-1)f.px=null});update(curH)},60);
+  setTimeout(()=>{if(radar?.frames!==frames)return;radar.v=motion(frames);frames.forEach((f,i)=>{f.g=null;if(i<frames.length-1)f.px=null});if(P)drawRibbon().then(()=>update(curH));else update(curH)},60);
   pruneRadar();
 }
 /* que montre le radar sur le lieu à l'instant t ? */
