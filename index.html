@@ -401,7 +401,7 @@ function update(h){
 let dayOn="";
 function renderDays(){
   const today=local(NOW).slice(0,10),list=P.D.filter(r=>r.day>=today).slice(0,14);
-  $("days").innerHTML=list.map((r,i)=>`<button data-day="${r.day}"><small>${i?dayName(r.t,{weekday:"short",day:"numeric"}).replace(".",""):tr("Auj.","Today")}</small>${OPB.sky?ico(r.code,false):""}${OPB.temp?`<b>${fmtT(r.temp)}°</b><u>${fmtT(r.tmin)}°</u>`:""}${!OPB.rain?"":r.rain>=.3?`<i>${fmt(r.rain,r.rain<10?1:0)} mm</i>`:'<i class="dry">'+tr("sec","dry")+'</i>'}${OPB.wind&&r.wind!=null?`<span class="t"><span class="wd">${windSvg(r.dir,11,r.wind)}${fmtW(r.wind)}</span></span>`:""}${OPB.agree&&r.n>=2?`<span style="color:${acol(agr(r))};font:700 11px system-ui">${agr(r)} %</span>`:""}</button>`).join("");
+  $("days").innerHTML=list.map((r,i)=>`<button data-day="${r.day}"><small>${i?dayName(r.t,{weekday:"short",day:"numeric"}).replace(".",""):tr("Auj.","Today")}</small>${OPB.sky?ico(r.code,false):""}${OPB.temp?`<b>${fmtT(r.temp)}°</b><u>${fmtT(r.tmin)}°</u>`:""}${OPB.wind&&r.wind!=null?`<span class="t"><span class="wd">${windSvg(r.dir,11,r.wind)}${fmtW(r.wind)}</span></span>`:""}${!OPB.rain?"":r.rain>=.3?`<i>${fmt(r.rain,r.rain<10?1:0)} mm</i>`:'<i class="dry">'+tr("sec","dry")+'</i>'}${OPB.agree&&r.n>=2?`<span style="color:${acol(agr(r))};font:700 11px system-ui">${agr(r)} %</span>`:""}</button>`).join("");
   dayOn="";layout();pickCities();
 }
 $("days").onclick=e=>{const b=e.target.closest("[data-day]");if(!b)return;const r=P.D.find(x=>x.day===b.dataset.day);
