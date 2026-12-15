@@ -206,6 +206,10 @@ async function drawRibbon(){
   labels.push([NOW,"m"]);
   for(let t=Math.ceil((NOW+2*HR+1)/HR)*HR;t<=NOW+168*HR;t+=HR){const h=+local(t).slice(11,13);if(t<=NOW+72*HR||h%3===0)labels.push([t,"h"])}
   const days=[];for(let t=Math.ceil((NOW-2*HR)/HR)*HR;t<=NOW+361*HR;t+=HR){const l=local(t);if(l.slice(11,13)==="00")days.push(t);if(t>NOW+168*HR&&l.slice(11,13)==="12")labels.push([t,"d"])}
+  /* deux lignes trop proches (passage du pas de 15 min au pas horaire) : on garde la plus utile, jamais de chevauchement */
+  const keep=[];for(const L of labels.filter(([t,k])=>k==="d"||t===NOW||local(t).slice(11,16)!=="00:00").sort((a,b)=>a[0]-b[0])){const y=yOf((L[0]-NOW)/HR),p=keep.at(-1);
+    if(p&&y-p.y<34){if(L[0]===NOW)keep[keep.length-1]={L,y};continue}keep.push({L,y})}
+  labels.length=0;keep.forEach(o=>labels.push(o.L));
   x.textBaseline="middle";ROWS=[];const y0=yOf(0);
   x.fillStyle="rgba(0,0,0,.2)";x.fillRect(0,0,CW,y0);
   for(const [t,k] of labels){const y=yOf((t-NOW)/HR),l=local(t),v=valueAt(P,t,LIMIT);
