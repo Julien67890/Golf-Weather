@@ -246,16 +246,16 @@ const img=src=>new Promise((ok,ko)=>{const i=new Image();i.crossOrigin="anonymou
 const dbz=(px,o)=>px[o+3]>100?px[o]-32:-99;
 function grid(px){const g=new Float32Array(G*G),k=SIZE/G;for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){const d=dbz(px,(y*SIZE+x)*4);if(d>=5)g[(y/k|0)*G+(x/k|0)]+=Math.min(1,(d-5)/40)/(k*k)}return g}
 function motion(frames){
-  const R=15,pairs=[];for(let i=0;i+3<frames.length;i++)pairs.push([frames[i],frames[i+3]]);
-  if(!pairs.length||frames.at(-1).g.filter(v=>v>.05).length<50)return null;
+  const R=20,W=2*R+1,pairs=[];for(let i=0;i+3<frames.length;i+=2)pairs.push([frames[i],frames[i+3]]);
+  if(!pairs.length||frames.at(-1).g.filter(v=>v>.05).length<20)return null;
   const E=[];let best=[Infinity,0,0];
   for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){let e=0;
     for(const [a,b] of pairs)for(let y=R;y<G-R;y++)for(let x=R;x<G-R;x++){const d=b.g[y*G+x]-a.g[(y-dy)*G+x-dx];e+=d*d}
-    E[(dy+R)*31+dx+R]=e;if(e<best[0])best=[e,dx,dy]}
+    E[(dy+R)*W+dx+R]=e;if(e<best[0])best=[e,dx,dy]}
   const [e,dx,dy]=best,dt=pairs.reduce((n,[a,b])=>n+b.time-a.time,0)/pairs.length,k=SIZE/G/dt;
   if(Math.abs(dx)===R||Math.abs(dy)===R)return null;
-  const sub=s=>{const l=E[(dy+R)*31+dx+R-s],r=E[(dy+R)*31+dx+R+s],q=l-2*e+r;return q>0?(l-r)/(2*q):0};
-  return{x:(dx+sub(1))*k,y:(dy+sub(31))*k};
+  const sub=s=>{const l=E[(dy+R)*W+dx+R-s],r=E[(dy+R)*W+dx+R+s],q=l-2*e+r;return q>0?(l-r)/(2*q):0};
+  return{x:(dx+sub(1))*k,y:(dy+sub(W))*k};
 }
 const mmh=d=>d<7?0:Math.pow(Math.pow(10,Math.min(d,46)/10)/200,1/1.6);
 function sample(px,dx,dy){let sum=0,wt=0;const R=3;for(let y=-R;y<=R;y++)for(let x=-R;x<=R;x++){const X=Math.round(256-dx)+x,Y=Math.round(256-dy)+y;if(X<0||Y<0||X>=SIZE||Y>=SIZE)return null;const k=1/(1+x*x+y*y);sum+=k*mmh(dbz(px,(Y*SIZE+X)*4));wt+=k}const mm=sum/wt;return{mm,wet:mm>=.1,heavy:mm>=4}}
@@ -278,10 +278,18 @@ async function loadRadar(p,id){
   radar={frames,v:motion(frames),left,top,host:maps.host,cov:cov&&!frames.some(f=>f.bad)};if(P)await drawRibbon();update(curH);
 }
 /* que montre le radar sur le lieu à l'instant t ? */
+/* déplacement des nuages : mesuré sur les images radar ; à défaut, estimé d'après le vent du lieu (vent d'altitude ≈ 1,6 × vent à 10 m) */
+function cloudV(){
+  if(radar?.v)return{v:radar.v,src:"mesuré"};
+  const w=P&&valueAt0(P,NOW,LIMIT);if(!w||w.wind==null||w.dir==null||!place)return null;
+  const pxh=w.wind*1.6*1000/(1223*Math.cos(place.lat*Math.PI/180)),to=(w.dir+180)*Math.PI/180;
+  return{v:{x:Math.sin(to)*pxh/HR,y:-Math.cos(to)*pxh/HR},src:"estimé d'après le vent"}}
+let radInfo="";
+function setRadInfo(txt){if(txt===radInfo)return;try{if(radInfo)map.attributionControl.removeAttribution(radInfo);radInfo=txt;if(txt)map.attributionControl.addAttribution(txt)}catch(e){}}
 function radarAt(t){
   if(!radar)return null;const F=radar.frames,last=F.at(-1);
   if(t<=last.time){let f=F[0];for(const g of F)if(Math.abs(g.time-t)<Math.abs(f.time-t))f=g;return{f,dx:0,dy:0,est:false}}
-  const dt=t-last.time;if(!radar.v||dt>2.25*HR)return null;return{f:last,dx:radar.v.x*dt,dy:radar.v.y*dt,est:true};
+  const dt=t-last.time,cv=cloudV();if(!cv||dt>2.25*HR)return null;return{f:last,dx:cv.v.x*dt,dy:cv.v.y*dt,est:true};
 }
 let rshift=[0,0];
 const radarShift=()=>{const p=map.getPane("radar");if(p)p.style.transform=`translate(${rshift[0]*2**(map.getZoom()-7)}px,${rshift[1]*2**(map.getZoom()-7)}px)`};
@@ -291,7 +299,8 @@ function showRadar(t){
   let f=null,dx=0,dy=0;
   if(rmeta?.list.length){const Ls=rmeta.list,last=Ls.at(-1);
     if(t<=last.time){if(t>=Ls[0].time-.3*HR){f=Ls[0];for(const g of Ls)if(Math.abs(g.time-t)<Math.abs(f.time-t))f=g}}
-    else if(radar?.v&&t-last.time<=2.25*HR){f=last;dx=radar.v.x*(t-last.time);dy=radar.v.y*(t-last.time)}}
+    else if(t-last.time<=2.25*HR){const cv=cloudV();if(cv){f=last;dx=cv.v.x*(t-last.time);dy=cv.v.y*(t-last.time);setRadInfo("Déplacement des nuages "+cv.src)}}}
+  if(!f||t<=NOW)setRadInfo("");
   if(f){
     const fade=t>NOW+2*HR?Math.max(0,1-(t-NOW-2*HR)/(.25*HR)):1;
     if(!over||over._gwp!==f.path){const o=L.tileLayer(`${rmeta.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{pane:"radar",opacity:.75*fade,maxNativeZoom:7,maxZoom:18,keepBuffer:6,attribution:"Radar © RainViewer"});o._gwp=f.path;o.addTo(map);const old=over;over=o;if(old)setTimeout(()=>old.remove(),350)}
