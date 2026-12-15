@@ -413,8 +413,10 @@ function layout(){
   const top=document.querySelector("header").offsetHeight-14,bottom=$("days").offsetHeight;document.documentElement.style.setProperty("--dh",bottom+"px");const col=$("col"),hgt=innerHeight-top-bottom;
   Object.assign(col.style,{top:top+"px",height:hgt+"px"});curOff=Math.round(hgt/3);
   $("pad").style.height=curOff+"px";$("rib").style.height=TOTAL+"px";$("pad2").style.height=(hgt-curOff)+"px";$("cur").style.top=(top+curOff)+"px";
-  $("rhide").style.top=(top+22)+"px";Object.assign($("colbg").style,{top:top+"px",height:hgt+"px"});$("sel").style.top=(top+curOff-21)+"px";
+  $("rhide").style.top=(top+14+10)+"px";Object.assign($("colbg").style,{top:top+"px",height:hgt+"px"});$("sel").style.top=(top+curOff-21)+"px";
 }
+/* l'en-tête change de hauteur (chargement, texte, unités) : la colonne et le bouton du ruban suivent, toujours 10 px sous l'en-tête */
+let hdrH=0;try{new ResizeObserver(()=>{const h=document.querySelector("header").offsetHeight;if(h===hdrH)return;hdrH=h;const k=curH;layout();if(P)$("col").scrollTop=yOf(k)}).observe(document.querySelector("header"))}catch(e){}
 const cwPx=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--cw"))||150;
 let raf=0,snapT=0;$("col").onscroll=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>update(hOf($("col").scrollTop)));
   clearTimeout(snapT);snapT=setTimeout(()=>{const y=$("col").scrollTop;let best=null;for(const r of ROWS)if(best==null||Math.abs(r-y)<Math.abs(best-y))best=r;
