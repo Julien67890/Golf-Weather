@@ -255,11 +255,14 @@ async function pruneRadar(){try{const c=await caches.open(RC);for(const r of awa
 const sampleF=(f,dx,dy)=>f.px?sample(f.px,dx,dy):(Math.abs(dx)<.5&&Math.abs(dy)<.5?f.s0:null);
 const img=src=>new Promise((ok,ko)=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>ok(i);i.onerror=()=>ko(new Error("image"));i.src=src});
 const dbz=(px,o)=>px[o+3]>100?px[o]-32:-99;
-function grid(px){const g=new Float32Array(G*G),k=SIZE/G;for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){const d=dbz(px,(y*SIZE+x)*4);if(d>=5)g[(y/k|0)*G+(x/k|0)]+=Math.min(1,(d-5)/40)/(k*k)}return g}
+function grid(px){const g=new Float32Array(G*G),k=SIZE/G;for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){const d=dbz(px,(y*SIZE+x)*4);if(d>=15)g[(y/k|0)*G+(x/k|0)]+=Math.min(1,(d-15)/35)/(k*k)}return g}
 function motion(frames){
   /* deux temps : recherche grossière sur une grille 64 × 64, puis affinage sur 128 × 128 autour du résultat (~10 fois moins de calcul) */
-  const pairs=[];for(let i=0;i+3<frames.length;i+=2)pairs.push([frames[i],frames[i+3]]);
-  if(!pairs.length||frames.at(-1).g.filter(v=>v>.05).length<20)return null;
+  /* les échos fixes (relief, éoliennes, parasites) présents sur toutes les images sont retirés : sinon ils imposent un déplacement nul */
+  const mn=new Float32Array(G*G).fill(Infinity);for(const f of frames)for(let i=0;i<G*G;i++)if(f.g[i]<mn[i])mn[i]=f.g[i];
+  const mv=frames.map(f=>({time:f.time,g:f.g.map((v,i)=>v-mn[i])}));
+  const pairs=[];for(let i=0;i+3<mv.length;i+=2)pairs.push([mv[i],mv[i+3]]);
+  if(!pairs.length||mv.at(-1).g.filter(v=>v>.05).length<20)return null;
   const N=G/2,half=g=>{const h=new Float32Array(N*N);for(let y=0;y<G;y++)for(let x=0;x<G;x++)h[(y>>1)*N+(x>>1)]+=g[y*G+x]/4;return h};
   const err=(A,B,S,dx,dy,m)=>{let e=0;for(let y=m;y<S-m;y++){const o=y*S,p=(y-dy)*S-dx;for(let x=m;x<S-m;x++){const d=B[o+x]-A[p+x];e+=d*d}}return e};
   const C=pairs.map(([a,b])=>[half(a.g),half(b.g)]),R=10;let c=[Infinity,0,0];
