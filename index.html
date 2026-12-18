@@ -251,15 +251,27 @@ L.control.layers(BASES,null,{position:"topright"}).addTo(map);
 map.on("baselayerchange",e=>{store("fond2",e.name);map.getContainer().classList.toggle("sat",e.name==="Satellite")});
 const cities=L.layerGroup().addTo(map);let meMark=null,place=null,seq=0,curH=0,radar=null,over=null,rmeta=null;
 const SIZE=512,G=128;
-const RC="gw-radar-v1";
+const RC="gw-radar-v2";try{caches.delete("gw-radar-v1").catch(()=>{})}catch(e){}
 /* tuiles radar d'analyse gardées dans l'appareil : une image radar ne change jamais, inutile de la retélécharger */
-async function cachedImg(url){let c=null;try{c=await caches.open(RC);const h=await c.match(url);if(h)return await createImageBitmap(await h.blob())}catch(e){}
+const imgBusy=new Map();
+function cachedImg(url){let p=imgBusy.get(url);if(!p){p=loadImg(url).finally(()=>imgBusy.delete(url));imgBusy.set(url,p)}return p}
+async function loadImg(url){let c=null;try{c=await caches.open(RC);const h=await c.match(url);if(h)return await createImageBitmap(await h.blob())}catch(e){}
   const r=await fetch(url);if(!r.ok)throw new Error("image");const b=await r.blob();try{await c?.put(url,new Response(b,{headers:{"content-type":"image/png","x-gw-ts":String(Date.now())}}))}catch(e){}return createImageBitmap(b)}
 async function pruneRadar(){try{const c=await caches.open(RC);for(const r of await c.keys()){const x=await c.match(r);if(Date.now()-(+x?.headers.get("x-gw-ts")||0)>(r.url.includes("/coverage/")?7*864e5:3*HR))await c.delete(r)}}catch(e){}}
+async function pruneCloud(){try{const c=await caches.open(CK);for(const r of await c.keys())if(r.url.includes("hourly=precipitation&")){const x=await c.match(r);if(Date.now()-(+x?.headers.get("x-gw-ts")||0)>24*HR)await c.delete(r)}}catch(e){}}
 const sampleF=(f,dx,dy)=>f.px?sample(f.px,dx,dy):(Math.abs(dx)<.5&&Math.abs(dy)<.5?f.s0:null);
 const img=src=>new Promise((ok,ko)=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>ok(i);i.onerror=()=>ko(new Error("image"));i.src=src});
-/* tuiles brutes RainViewer : valeur = dBZ + 32 ; au-delà de 127, même échelle décalée de 128 pour la neige */
-const dbz=(px,o)=>px[o+3]>100?(px[o]&127)-32:-99,isSnowPx=(px,o)=>px[o+3]>100&&px[o]>=128;
+/* RainViewer ne sert plus que la palette « Universal Blue », même si on demande les valeurs brutes : on retrouve les dBZ d'après la couleur */
+const hexes=o=>o.split(" ").map(e=>{const [d,h]=e.split(":");return[+d,...[0,2,4,6].map(i=>parseInt(h.slice(i,i+2),16))]});
+const PAL=hexes("-10:63615914 -5:726e612e 0:827b6949 5:92887164 8:b6a97e82 10:cec08796 12:d6c88faa 14.9:d6c88faa 15:88ddeeff 18:36bae5ff 20:00a3e0ff 23:0088bfff 25:0077aaff 28:006295ff 30:005588ff 33:004a70ff 34.9:004a70ff 35:ffee00ff 38:ffc500ff 40:ffaa00ff 45:ff4400ff 50:c10000ff 54.9:c10000ff 55:ffaaffff 60:ff77ffff 65:ffffffff");
+const PALS=hexes("0:c7ffff7f 10:bfffffff 15:9fdfffff 20:7fbfffff 25:5f9fffff 30:4f8fffff 35:3f7fffff 40:2f6fffff 50:0f4fffff");
+function palAt(P,d){if(d<=P[0][0])return P[0].slice(1);let i=0;while(i<P.length-2&&d>P[i+1][0])i++;const a=P[i],b=P[i+1],k=Math.min(1,(d-a[0])/(b[0]-a[0]));return[1,2,3,4].map(j=>a[j]+(b[j]-a[j])*k)}
+const LUT=[];for(let d=-10;d<=65;d+=.5)LUT.push([d,false,...palAt(PAL,d)]);for(let d=0;d<=50;d+=.5)LUT.push([d,true,...palAt(PALS,d)]);
+const decoded=new Map();
+function decode(px,o){if(px[o+3]<12)return null;const k=(px[o]<<24|px[o+1]<<16|px[o+2]<<8|px[o+3])>>>0;let r=decoded.get(k);
+  if(!r){let best=1e9;for(const l of LUT){const e=(l[2]-px[o])**2+(l[3]-px[o+1])**2+(l[4]-px[o+2])**2+(l[5]-px[o+3])**2;if(e<best){best=e;r=l}}decoded.set(k,r)}return r}
+const dbz=(px,o)=>decode(px,o)?.[0]??-99,isSnowPx=(px,o)=>!!decode(px,o)?.[1];
+const radURL=(host,path,x,y,z=6)=>`${host}${path}/512/${z}/${x}/${y}/2/1_1.png`;
 function grid(px){const g=new Float32Array(G*G),k=SIZE/G;for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){const d=dbz(px,(y*SIZE+x)*4);if(d>=15)g[(y/k|0)*G+(x/k|0)]+=Math.min(1,(d-15)/35)/(k*k)}return g}
 function motion(frames){
   /* deux temps : recherche grossière sur une grille 64 × 64, puis affinage sur 128 × 128 autour du résultat (~10 fois moins de calcul) */
@@ -289,8 +301,8 @@ async function loadRadar(p,id){
   const frames=await Promise.all(maps.radar.past.map(async f=>{
     const c=document.createElement("canvas");c.width=c.height=SIZE;const x=c.getContext("2d",{willReadFrequently:true}),jobs=[];let bad=false;
     for(let tx=Math.floor(left/512);tx*512<left+SIZE;tx++)for(let ty=Math.floor(top/512);ty*512<top+SIZE;ty++)
-      jobs.push(cachedImg(`${maps.host}${f.path}/512/6/${tx}/${ty}/0/0_0.png`).then(i=>x.drawImage(i,tx*512-left,ty*512-top,512,512)).catch(()=>{bad=true}));
-    await Promise.all(jobs);const px=x.getImageData(0,0,SIZE,SIZE).data;let nw=0;for(let o=3;o<px.length;o+=4)if(px[o]>100)nw++;return{time:f.time*1000,path:f.path,px,s0:sample(px,0,0),g:grid(px),nw,bad}}));
+      jobs.push(cachedImg(radURL(maps.host,f.path,tx,ty)).then(i=>x.drawImage(i,tx*512-left,ty*512-top,512,512)).catch(()=>{bad=true}));
+    await Promise.all(jobs);const px=x.getImageData(0,0,SIZE,SIZE).data;let nw=0;for(let o=3;o<px.length;o+=4)if(px[o]>11)nw++;return{time:f.time*1000,path:f.path,px,s0:sample(px,0,0),g:grid(px),nw,bad}}));
   if(id!==seq)return;
   /* masque de couverture : transparent = zone couverte par un radar ; sans cela, « pas d'écho » ne veut rien dire */
   let cov=false;try{const c=document.createElement("canvas");c.width=c.height=SIZE;const x=c.getContext("2d",{willReadFrequently:true}),jobs=[];
@@ -300,7 +312,7 @@ async function loadRadar(p,id){
   radar={frames,v:null,left,top,host:maps.host,cov:cov&&!frames.some(f=>f.bad)};if(P)await drawRibbon();update(curH);
   /* déplacement des nuages calculé après l'affichage, puis mémoire libérée : seule la dernière image reste entière */
   setTimeout(()=>{if(radar?.frames!==frames)return;radar.v=motion(frames);frames.forEach((f,i)=>{f.g=null;if(i<frames.length-1)f.px=null});if(P)drawRibbon().then(()=>update(curH));else update(curH)},60);
-  pruneRadar();
+  pruneRadar();pruneCloud();
 }
 /* que montre le radar sur le lieu à l'instant t ? */
 /* déplacement des nuages : mesuré sur les images radar ; à défaut, estimé d'après le vent du lieu (vent d'altitude ≈ 1,6 × vent à 10 m) */
@@ -314,9 +326,14 @@ function setRadInfo(txt){if(txt===radInfo)return;try{if(radInfo)map.attributionC
 function radarAt(t){
   if(!radar)return null;const F=radar.frames,last=F.at(-1);
   if(t<=last.time){let f=F[0];for(const g of F)if(Math.abs(g.time-t)<Math.abs(f.time-t))f=g;return{f,dx:0,dy:0,est:false}}
-  const dt=t-last.time,cv=cloudV();if(!cv||dt>2.25*HR)return null;return{f:last,dx:cv.v.x*dt,dy:cv.v.y*dt,est:true};
+  const dt=t-last.time,cv=cloudV();if(!cv&&dt<=.5*HR)return{f:last,dx:0,dy:0,est:false};if(!cv||dt>2.25*HR)return null;return{f:last,dx:cv.v.x*dt,dy:cv.v.y*dt,est:true};
 }
 let rshift=[0,0];
+/* couche radar de la carte : mêmes tuiles 512 px que l'analyse, donc presque aucune requête de plus (RainViewer : 100 par minute) */
+const RadLayer=L.GridLayer.extend({createTile(c,done){const t=document.createElement("canvas");t.width=t.height=512;/* tuile de 512 px = un niveau de zoom de moins */const z=c.z-1,n=2**z,x=((c.x%n)+n)%n;
+  if(c.y<0||c.y>=n){setTimeout(()=>done(null,t));return t}
+  cachedImg(radURL(this.options.host,this.options.path,x,c.y,z)).then(i=>{t.getContext("2d").drawImage(i,0,0,512,512);done(null,t)},e=>done(e,t));return t}});
+const radLayer=(host,path,opacity)=>new RadLayer({host,path,opacity,pane:"radar",tileSize:512,minNativeZoom:4,maxNativeZoom:7,maxZoom:18,keepBuffer:1,attribution:"Radar © RainViewer"});
 const radarShift=()=>{const p=map.getPane("radar");if(p)p.style.transform=`translate(${rshift[0]*2**(map.getZoom()-7)}px,${rshift[1]*2**(map.getZoom()-7)}px)`};
 function showRadar(t){
   /* couche radar : tuiles RainViewer de l'image la plus proche (2 h passées) ; au-delà de maintenant, dernière image décalée selon le déplacement mesuré des nuages (jusqu'à ~2 h) */
@@ -324,11 +341,11 @@ function showRadar(t){
   let f=null,dx=0,dy=0;
   if(rmeta?.list.length){const Ls=rmeta.list,last=Ls.at(-1);
     if(t<=last.time){if(t>=Ls[0].time-.3*HR){f=Ls[0];for(const g of Ls)if(Math.abs(g.time-t)<Math.abs(f.time-t))f=g}}
-    else if(t-last.time<=2.25*HR){const cv=cloudV();if(cv){f=last;dx=cv.v.x*(t-last.time);dy=cv.v.y*(t-last.time);setRadInfo("Déplacement des nuages "+cv.src)}}}
+    else if(t-last.time<=2.25*HR){const cv=cloudV();if(cv){f=last;dx=cv.v.x*(t-last.time);dy=cv.v.y*(t-last.time);setRadInfo("Déplacement des nuages "+cv.src)}else if(t-last.time<=.5*HR)f=last}}
   if(!f||t<=NOW)setRadInfo("");
   if(f){
     const fade=t>NOW+2*HR?Math.max(0,1-(t-NOW-2*HR)/(.25*HR)):1;
-    if(!over||over._gwp!==f.path){const o=L.tileLayer(`${rmeta.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{pane:"radar",opacity:.75*fade,maxNativeZoom:7,maxZoom:18,keepBuffer:6,attribution:"Radar © RainViewer"});o._gwp=f.path;o.addTo(map);const old=over;over=o;if(old)setTimeout(()=>old.remove(),350)}
+    if(!over||over._gwp!==f.path){const o=radLayer(rmeta.host,f.path,.75*fade);o._gwp=f.path;o.addTo(map);const old=over;over=o;if(old)setTimeout(()=>old.remove(),350)}
     else over.setOpacity(.75*fade);
     rshift=[dx,dy];radarShift();
   }else if(over){over.remove();over=null;rshift=[0,0];radarShift()}
@@ -336,6 +353,58 @@ function showRadar(t){
   const q=radar.cov?sampleF(r.f,r.dx,r.dy):null;return q&&{...q,est:r.est};
 }
 
+
+/* nuage de pluie prévu, au-delà de 2 h et jusqu'à 7 jours : pluie moyenne de 4 modèles (les mêmes que pour les villes) sur une grille fixe
+   couvrant la vue, interpolée puis peinte aux couleurs du radar. Pluie (mm/h) → dBZ par Marshall-Palmer, l'inverse de mmh(). */
+const FC={pts:new Map(),busy:new Set(),fail:0,g:null,lay:null,cv:null,key:""};
+const fcKey=(st,i,j)=>st+":"+i+":"+j;
+function fcGrid(){const b=map.getBounds();for(const st of[.25,.5,1,2,4,8]){
+  const j0=Math.max(Math.ceil(-84/st),Math.floor(b.getSouth()/st)-1),j1=Math.min(Math.floor(84/st),Math.ceil(b.getNorth()/st)+1),i0=Math.floor(b.getWest()/st)-1,i1=Math.ceil(b.getEast()/st)+1;
+  if((i1-i0+1)*(j1-j0+1)<=160||st===8)return{st,i0,i1,j0,j1}}}
+async function loadCloud(){
+  const g=FC.g=fcGrid(),todo=[];
+  for(let j=g.j0;j<=g.j1;j++)for(let i=g.i0;i<=g.i1;i++){const k=fcKey(g.st,i,j),p=FC.pts.get(k);if(!FC.busy.has(k)&&!(p&&Date.now()-p.ts<3*HR))todo.push([k,+(j*g.st).toFixed(2),wrapLon(i*g.st)])}
+  if(!todo.length||Date.now()<FC.fail)return;
+  todo.forEach(p=>FC.busy.add(p[0]));
+  try{const ks=KEYS.slice(0,4),d=[].concat(await cachedJSON(`https://api.open-meteo.com/v1/forecast?timezone=GMT&forecast_days=8&hourly=precipitation&models=${ks}&latitude=${todo.map(p=>p[1])}&longitude=${todo.map(p=>p[2])}`,3*HR));
+    d.forEach((x,n)=>{if(!todo[n]||!x?.hourly)return;const h=x.hourly;
+      /* précipitations données pour l'heure écoulée : même décalage d'une heure que dans rows() */
+      const r=Float32Array.from(h.time,(_,i)=>mean(vals(h,"precipitation",i+1))??NaN);FC.pts.set(todo[n][0],{t0:Date.parse(h.time[0]+"Z"),r,ts:Date.now()})});
+    while(FC.pts.size>900)FC.pts.delete(FC.pts.keys().next().value)
+  }catch(e){FC.fail=Date.now()+60e3}
+  todo.forEach(p=>FC.busy.delete(p[0]));FC.key="";showCloud(NOW+curH*HR);
+}
+/* à 14 h : pluie de 14 h à 15 h, comme sur les cartes des villes */
+const fcAt=(p,t)=>{if(!p)return NaN;const x=(t-p.t0)/HR,i=Math.floor(x),k=x-i,a=p.r[Math.max(0,i)],b=p.r[i+1];return a+(b-a)*k};
+/* interpolation cubique de Mitchell : lisse, sans damier, et proche des valeurs calculées */
+const mit=a=>{a=Math.abs(a);return a<1?(7*a**3-12*a*a+16/3)/6:a<2?(-7/3*a**3+12*a*a-20*a+32/3)/6:0},bsp=f=>[mit(1+f),mit(f),mit(1-f),mit(2-f)];
+const FCC=[];for(let d=-10;d<=65;d+=.25)FCC.push(palAt(PAL,d).map(Math.round));
+const mercY=la=>Math.log(Math.tan(Math.PI/4+la*Math.PI/360)),mercLat=y=>(2*Math.atan(Math.exp(y))-Math.PI/2)*180/Math.PI;
+function hideCloud(){if(FC.lay){FC.lay.remove();FC.lay=null;FC.key=""}}
+function showCloud(t){
+  const h=(t-NOW)/HR;if(h<=2||t>LIMIT)return hideCloud();
+  const g=FC.g;if(!g){loadCloud();return}
+  const key=[g.st,g.i0,g.i1,g.j0,g.j1,Math.round(t/6e5)].join();
+  if(key!==FC.key){
+    const nx=g.i1-g.i0+1,ny=g.j1-g.j0+1,V=new Float32Array(nx*ny);let ok=0,sum=0;
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const v=fcAt(FC.pts.get(fcKey(g.st,g.i0+i,g.j0+j)),t);V[j*nx+i]=v;if(v===v){ok++;sum+=v}}
+    if(ok<nx*ny*.9){if(!FC.busy.size&&Date.now()>FC.fail)loadCloud();return hideCloud()}for(let i=0;i<V.length;i++)if(V[i]!==V[i])V[i]=sum/ok;
+    if(!FC.cv)FC.cv=document.createElement("canvas");
+    const y0=mercY(g.j0*g.st),y1=mercY(g.j1*g.st),W=Math.min(400,nx*26),H=Math.min(640,Math.round(W*(y1-y0)/((nx-1)*g.st*Math.PI/180))),c=FC.cv;c.width=W;c.height=H;
+    const x=c.getContext("2d"),im=x.createImageData(W,H),D=im.data,cx=[];
+    for(let q=0;q<W;q++){const u=(q+.5)/W*(nx-1),i=Math.min(nx-2,Math.floor(u));cx.push([[-1,0,1,2].map(d=>Math.max(0,Math.min(nx-1,i+d))),bsp(u-i)])}
+    for(let r=0;r<H;r++){const v=mercLat(y1-(r+.5)/H*(y1-y0))/g.st-g.j0,j=Math.max(0,Math.min(ny-2,Math.floor(v))),wy=bsp(v-j),row=new Float32Array(nx);
+      for(let d=0;d<4;d++){const jj=Math.max(0,Math.min(ny-1,j-1+d))*nx;for(let i=0;i<nx;i++)row[i]+=wy[d]*V[jj+i]}
+      for(let q=0;q<W;q++){const [I,w]=cx[q],mm=w[0]*row[I[0]]+w[1]*row[I[1]]+w[2]*row[I[2]]+w[3]*row[I[3]];if(mm<.05)continue;
+        const k=FCC[Math.max(0,Math.min(FCC.length-1,Math.round((10*Math.log10(200*mm**1.6)+10)*4)))],o=(r*W+q)*4;D[o]=k[0];D[o+1]=k[1];D[o+2]=k[2];D[o+3]=k[3]*Math.min(1,(mm-.05)/.05)}}
+    x.putImageData(im,0,0);FC.key=key;
+    const B=L.latLngBounds([g.j0*g.st,g.i0*g.st],[g.j1*g.st,g.i1*g.st]);
+    if(!map.getPane("fcloud")){const p=map.createPane("fcloud");p.style.zIndex=251;p.style.pointerEvents="none"}
+    if(FC.lay)FC.lay.setBounds(B);else FC.lay=L.svgOverlay(c,B,{pane:"fcloud",opacity:0,interactive:false}).addTo(map);
+  }
+  /* relais progressif avec le radar, puis effacement en fin de période horaire */
+  FC.lay?.setOpacity(.75*Math.min(1,(h-2)/.25,Math.max(0,(LIMIT-t)/(3*HR))));
+}
 
 /* villes autour, au-delà de 2 h : icône, max / min du jour, pluie du jour */
 const acol=a=>a>=80?"#8fe8b0":a>=60?"#ffe066":"#ffb199";
@@ -355,6 +424,7 @@ function ptName(lat,lon){const k="pt:"+lat+","+lon;if(ptNames[k])return ptNames[
   const br=(Math.atan2(Math.sin(dn)*Math.cos(lat*Math.PI/180),Math.cos(place.lat*Math.PI/180)*Math.sin(lat*Math.PI/180)-Math.sin(place.lat*Math.PI/180)*Math.cos(lat*Math.PI/180)*Math.cos(dn))*180/Math.PI+360)%360;
   return Math.round(imp?km*.621371:km)+(imp?" mi ":" km ")+compass(br)}let cityMarks=[];
 function pickCities(){
+  if(FC.g)loadCloud();
   cities.clearLayers();cityMarks=[];const size=map.getSize(),w=100,h=64,taken=[];
   if(place){const q=map.latLngToContainerPoint([place.lat,place.lon]);taken.push({x:q.x,y:q.y-40,w:150,h:96})}
   for(const c of VILLES){if(cityMarks.length>=28)break;const q=map.latLngToContainerPoint([c[1],c[2]]);
@@ -386,6 +456,7 @@ map.on("moveend",()=>{clearTimeout(cityTimer);cityTimer=setTimeout(pickCities,70
 /* l'en-tête répond en une phrase pour l'instant sous le curseur */
 function update(h){
   curH=h;const t=NOW+h*HR,today=dayOf(P,t),v=valueAt(P,t,LIMIT),rad=Math.abs(h)<=2.25?showRadar(t):(showRadar(t),null);
+  showCloud(t);
   const when=Math.abs(h)<=2?local(t).slice(11,16)+(h<-.05?tr(" · radar observé"," · radar observed"):h>.05?tr(" · estimation radar"," · radar estimate"):tr(" · maintenant"," · now")):
     v?.daily?dayName(t,{weekday:"long",day:"numeric",month:"long"}):dayName(t,{weekday:"long",day:"numeric"})+" · "+local(t).slice(11,13)+(FR?" h":":00");
   let sky="",trust="";
