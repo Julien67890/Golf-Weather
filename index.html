@@ -154,7 +154,7 @@ function dayIcon(d,hs){
 const agr=v=>{const r=Math.max(v.wet,1-v.wet),t=Math.max(0,1-(v.hi-v.lo)/8);return Math.round(50*r+50*t)};
 const WET=c=>c!=null&&((c>=51&&c<=67)||(c>=71&&c<=77)||(c>=80&&c<=86));
 const SNOW=c=>c!=null&&((c>=71&&c<=77)||c===85||c===86);
-function agree(r,limit){const tw=r.daily?r.tmin:r.temp,tc=r.daily?r.temp:r.temp;if(WET(r.code)&&r.rain<limit)r.code=3;else if(SNOW(r.code)&&(tw>3.5||(r.daily&&r.temp>5)))r.code=r.rain>=limit?(r.rain>=2.5?63:61):3;else if(r.code>=51&&r.code<=67&&r.code!==56&&r.code!==57&&r.code!==66&&r.code!==67&&tc<-3&&r.rain>=limit)r.code=71;return r}
+function agree(r,limit){const tw=r.daily?r.tmin:r.temp,tc=r.daily?r.temp:r.temp;if(WET(r.code)&&r.rain<limit)r.code=3;else if(r.code!=null&&r.code<50&&r.rain>=(r.daily?1:limit))r.code=tw<=.5?71:r.code<=2?80:r.rain>=2.5?63:61;else if(SNOW(r.code)&&(tw>3.5||(r.daily&&r.temp>5)))r.code=r.rain>=limit?(r.rain>=2.5?63:61):3;else if(r.code>=51&&r.code<=67&&r.code!==56&&r.code!==57&&r.code!==66&&r.code!==67&&tc<-3&&r.rain>=limit)r.code=71;return r}
 const lerp=(a,b,k,f)=>a[f]==null?b[f]:b[f]==null?a[f]:a[f]+(b[f]-a[f])*k;
 const dayOf=(P,t)=>P?.D.find(r=>r.day===local(t).slice(0,10));
 function sunTimes(lat,lon,t){const d=new Date(t),J=Math.floor(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())/864e5)-10957.5+.5,g=(357.529+.98560028*J)*Math.PI/180,q=280.459+.98564736*J,L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*Math.PI/180,e=23.439*Math.PI/180,dec=Math.asin(Math.sin(e)*Math.sin(L)),eot=(q-(Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))*180/Math.PI+360)%360);
@@ -347,7 +347,9 @@ let rshift=[0,0];
 /* couche radar de la carte : mêmes tuiles 512 px que l'analyse, donc presque aucune requête de plus (RainViewer : 100 par minute) */
 const RadLayer=L.GridLayer.extend({createTile(c,done){const t=document.createElement("canvas");t.width=t.height=512;/* tuile de 512 px = un niveau de zoom de moins */const z=c.z-1,n=2**z,x=((c.x%n)+n)%n;
   if(c.y<0||c.y>=n){setTimeout(()=>done(null,t));return t}
-  cachedImg(radURL(this.options.host,this.options.path,x,c.y,z)).then(i=>{t.getContext("2d").drawImage(i,0,0,512,512);done(null,t)},e=>done(e,t));return t}});
+  cachedImg(radURL(this.options.host,this.options.path,x,c.y,z)).then(i=>{const g=t.getContext("2d",{willReadFrequently:true});g.drawImage(i,0,0,512,512);
+    /* les beiges de RainViewer (pluie faible) sont les seuls pixels translucides à dominante rouge : même bleu pâle que le nuage prévu */
+    const m=g.getImageData(0,0,512,512),D=m.data;for(let o=0;o<D.length;o+=4){const a=D[o+3];if(a&&a<250&&D[o]>D[o+2]){D[o]=160;D[o+1]=226;D[o+2]=242;if(a<120)D[o+3]=a*.3}}g.putImageData(m,0,0);done(null,t)},e=>done(e,t));return t}});
 const radLayer=(host,path,opacity)=>new RadLayer({host,path,opacity,pane:"radar",tileSize:512,minNativeZoom:4,maxNativeZoom:7,maxZoom:18,keepBuffer:1,attribution:"Radar © RainViewer"});
 const radarShift=()=>{const p=map.getPane("radar");if(p)p.style.transform=`translate(${rshift[0]*2**(map.getZoom()-7)}px,${rshift[1]*2**(map.getZoom()-7)}px)`};
 function showRadar(t){
@@ -393,7 +395,9 @@ async function loadCloud(){
 const fcAt=(p,t)=>{if(!p)return NaN;const x=(t-p.t0)/HR,i=Math.floor(x),k=x-i,a=p.r[Math.max(0,i)],b=p.r[i+1];return a+(b-a)*k};
 /* interpolation cubique de Mitchell : lisse, sans damier, et proche des valeurs calculées */
 const mit=a=>{a=Math.abs(a);return a<1?(7*a**3-12*a*a+16/3)/6:a<2?(-7/3*a**3+12*a*a-20*a+32/3)/6:0},bsp=f=>[mit(1+f),mit(f),mit(1-f),mit(2-f)];
-const FCC=[];for(let d=-10;d<=65;d+=.25)FCC.push(palAt(PAL,d).map(Math.round));
+const PALF=[...hexes("-10:b4e8f500 3:b4e8f500 7:b4e8f578 11:a0e2f2aa 14.9:88ddeed8"),...PAL.filter(p=>p[0]>=15)];
+const FCC=[];for(let d=-10;d<=65;d+=.25)FCC.push(palAt(PALF,d).map(Math.round));
+let fcVer=0;
 const mercY=la=>Math.log(Math.tan(Math.PI/4+la*Math.PI/360)),mercLat=y=>(2*Math.atan(Math.exp(y))-Math.PI/2)*180/Math.PI;
 function cloudMsg(){let m=$("fcm");if(!m){m=document.createElement("div");m.id="fcm";document.body.appendChild(m)}
   const h=curH,on=h>2&&NOW+h*HR<LIMIT&&!FC.lay;m.textContent=!on?"":FC.busy.size?tr("Nuage : chargement…","Rain cloud: loading…"):FC.err?tr("Nuage indisponible, nouvel essai automatique · ","Rain cloud unavailable, retrying · ")+FC.err:"";m.hidden=!m.textContent}
@@ -401,7 +405,7 @@ function hideCloud(){if(FC.lay){FC.lay.remove();FC.lay=null;FC.key=""}}
 function showCloud(t){
   const h=(t-NOW)/HR;if(h<=2||t>LIMIT)return hideCloud();
   const g=FC.g;if(!g){loadCloud();return}
-  const key=[g.st,g.i0,g.i1,g.j0,g.j1,Math.round(t/6e5)].join();
+  const key=[g.st,g.i0,g.i1,g.j0,g.j1,Math.round(t/6e5),fcVer].join();
   if(key!==FC.key){
     const nx=g.i1-g.i0+1,ny=g.j1-g.j0+1,V=new Float32Array(nx*ny);let ok=0,sum=0;
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const v=fcAt(FC.pts.get(fcKey(g.st,g.i0+i,g.j0+j)),t);V[j*nx+i]=v;if(v===v){ok++;sum+=v}}
@@ -410,10 +414,17 @@ function showCloud(t){
     const y0=mercY(g.j0*g.st),y1=mercY(g.j1*g.st),W=Math.min(400,nx*26),H=Math.min(640,Math.round(W*(y1-y0)/((nx-1)*g.st*Math.PI/180))),c=FC.cv;c.width=W;c.height=H;
     const x=c.getContext("2d"),im=x.createImageData(W,H),D=im.data,cx=[];
     for(let q=0;q<W;q++){const u=(q+.5)/W*(nx-1),i=Math.min(nx-2,Math.floor(u));cx.push([[-1,0,1,2].map(d=>Math.max(0,Math.min(nx-1,i+d))),bsp(u-i)])}
+    const M=new Float32Array(W*H);
     for(let r=0;r<H;r++){const v=mercLat(y1-(r+.5)/H*(y1-y0))/g.st-g.j0,j=Math.max(0,Math.min(ny-2,Math.floor(v))),wy=bsp(v-j),row=new Float32Array(nx);
       for(let d=0;d<4;d++){const jj=Math.max(0,Math.min(ny-1,j-1+d))*nx;for(let i=0;i<nx;i++)row[i]+=wy[d]*V[jj+i]}
-      for(let q=0;q<W;q++){const [I,w]=cx[q],mm=w[0]*row[I[0]]+w[1]*row[I[1]]+w[2]*row[I[2]]+w[3]*row[I[3]];if(mm<.05)continue;
-        const k=FCC[Math.max(0,Math.min(FCC.length-1,Math.round((10*Math.log10(200*mm**1.6)+10)*4)))],o=(r*W+q)*4;D[o]=k[0];D[o+1]=k[1];D[o+2]=k[2];D[o+3]=k[3]*Math.min(1,(mm-.05)/.05)}}
+      for(let q=0;q<W;q++){const [I,w]=cx[q],mm=w[0]*row[I[0]]+w[1]*row[I[1]]+w[2]*row[I[2]]+w[3]*row[I[3]];M[r*W+q]=mm>0?mm:0}}
+    /* recalage : écart entre la carte de ville et la grille, réparti autour de la ville (portée d'une demi-maille) */
+    const pin=[];if(place&&P)pin.push([place.lat,place.lon,valueAt(P,t,LIMIT)]);for(const o of cityMarks)if(cityData[o.c[0]])pin.push([o.c[1],o.c[2],valueAt(cityData[o.c[0]],t,LIMIT)]);
+    const deg=(nx-1)*g.st,sg=g.st*.5/deg*W,R=Math.ceil(sg*2.6),add=new Float32Array(W*H),wt=new Float32Array(W*H);
+    for(const [la,lo,v] of pin){if(!v)continue;const X=Math.round((lo-g.i0*g.st)/deg*W-.5),Y=Math.round((y1-mercY(la))/(y1-y0)*H-.5);if(X<0||Y<0||X>=W||Y>=H)continue;
+      const e=v.rain-M[Y*W+X];for(let yy=Math.max(0,Y-R);yy<=Math.min(H-1,Y+R);yy++)for(let xx=Math.max(0,X-R);xx<=Math.min(W-1,X+R);xx++){const k=Math.exp(-((xx-X)**2+(yy-Y)**2)/(2*sg*sg)),o=yy*W+xx;add[o]+=k*k*e;wt[o]+=k}}
+    for(let o=0;o<M.length;o++){const mm=M[o]+(wt[o]>0?add[o]/wt[o]:0);if(mm<.05)continue;
+      const k=FCC[Math.max(0,Math.min(FCC.length-1,Math.round((10*Math.log10(200*mm**1.6)+10)*4)))],i=o*4;D[i]=k[0];D[i+1]=k[1];D[i+2]=k[2];D[i+3]=k[3]}
     x.putImageData(im,0,0);FC.key=key;
     const B=L.latLngBounds([g.j0*g.st,g.i0*g.st],[g.j1*g.st,g.i1*g.st]);
     if(!map.getPane("fcloud")){const p=map.createPane("fcloud");p.style.zIndex=251;p.style.pointerEvents="none"}
@@ -441,7 +452,7 @@ function ptName(lat,lon){const k="pt:"+lat+","+lon;if(ptNames[k])return ptNames[
   const br=(Math.atan2(Math.sin(dn)*Math.cos(lat*Math.PI/180),Math.cos(place.lat*Math.PI/180)*Math.sin(lat*Math.PI/180)-Math.sin(place.lat*Math.PI/180)*Math.cos(lat*Math.PI/180)*Math.cos(dn))*180/Math.PI+360)%360;
   return Math.round(imp?km*.621371:km)+(imp?" mi ":" km ")+compass(br)}let cityMarks=[];
 function pickCities(){
-  if(FC.g)loadCloud();
+  fcVer++;if(FC.g)loadCloud();
   cities.clearLayers();cityMarks=[];const size=map.getSize(),w=100,h=64,taken=[];
   if(place){const q=map.latLngToContainerPoint([place.lat,place.lon]);taken.push({x:q.x,y:q.y-40,w:150,h:96})}
   for(const c of VILLES){if(cityMarks.length>=28)break;const q=map.latLngToContainerPoint([c[1],c[2]]);
@@ -463,7 +474,7 @@ function pickCities(){
   todo.forEach(c=>cityBusy.add(c[0]));
   (async()=>{let n=0,bad=false;const worker=async()=>{while(n<todo.length){const c=todo[n++];
     try{const d=await forecast(c[1],c[2],KEYS.slice(0,4),60*60e3);
-      cityData[c[0]]=rows(d,true);cityMarks.forEach(o=>o.key="");update(curH)}catch(e){bad=true}
+      cityData[c[0]]=rows(d,true);fcVer++;cityMarks.forEach(o=>o.key="");update(curH)}catch(e){bad=true}
     cityBusy.delete(c[0])}};
     await Promise.all([worker(),worker(),worker()]);if(bad){clearTimeout(cityRetry);cityRetry=setTimeout(pickCities,Math.max(15e3,coolEnd()-Date.now()+1500))}})();
 }
@@ -475,7 +486,7 @@ function update(h){
   curH=h;const t=NOW+h*HR,today=dayOf(P,t),v=valueAt(P,t,LIMIT),rad=Math.abs(h)<=2.25?showRadar(t):(showRadar(t),null);
   showCloud(t);cloudMsg();
   const when=Math.abs(h)<=2?local(t).slice(11,16)+(h<-.05?tr(" · radar observé"," · radar observed"):h>.05?tr(" · estimation radar"," · radar estimate"):tr(" · maintenant"," · now")):
-    v?.daily?dayName(t,{weekday:"long",day:"numeric",month:"long"}):dayName(t,{weekday:"long",day:"numeric"})+" · "+local(t).slice(11,13)+(FR?" h":":00");
+    v?.daily?dayName(t,{weekday:"long",day:"numeric",month:"long"}):dayName(t,{weekday:"long",day:"numeric"})+" · "+local(t+3e5).slice(11,13)+(FR?" h":":00");
   let sky="",trust="";
   if(rad)sky=rad.wet?(rad.heavy?tr("forte pluie","heavy rain"):tr("pluie","rain"))+(rad.est?tr(" attendue"," expected"):tr(" sur place"," overhead"))+(rad.wet?` · ${fmt(rad.mm,1)} mm/h`:""):tr("pas de pluie au radar","no rain on radar");
   else if(v){const w=v.wet;sky=(w>=.8?tr("pluie quasi certaine","rain almost certain"):w>=.5?tr("pluie probable","rain likely"):w>=.2?tr("pluie possible","rain possible"):tr("temps sec","dry"))+(w>=.2?` (${fmt(v.rain,1)} mm${v.daily?"":"/h"})`:"")}
@@ -491,7 +502,7 @@ function update(h){
   let dayTxt="",dayTrust="";
   if(d){dayTxt=d.rain>=1?`💧 ${fmt(d.rain,1)} mm`+(d.wet<.8?` · ${Math.round(d.wet*KEYS.length)}/${KEYS.length} ${tr("modèles","models")}`:""):d.rain>=.3?`💧 ${tr("faibles pluies","light rain")} (${fmt(d.rain,1)} mm)`:tr("journée sèche","dry day");
     dayTrust=d.n<2?tr("un seul modèle","single model"):agr(d)+" %"}
-  const title=dayName(t,{weekday:"long",day:"numeric"})+(v?.daily?"":" · "+(Math.abs(h)<=2?local(t).slice(11,16):local(t).slice(11,13)+(FR?" h":":00")));
+  const title=dayName(t,{weekday:"long",day:"numeric"})+(v?.daily?"":" · "+(Math.abs(h)<=2?local(t).slice(11,16):local(t+3e5).slice(11,13)+(FR?" h":":00")));
   $("say").innerHTML=`<div class="big">${v?fmtT(v.temp)+"°<span style=\"font-size:20px;font-weight:500;letter-spacing:0;margin-left:2px\">"+(tf?"F":"C")+"</span>":"–"}</div><div class="txt"><b>${esc(title)}</b><span>${d?(d.txt||kind(d.code)[1])+` · ${tr("jour","day")} ${fmtT(d.temp)}° ${tr("nuit","night")} ${fmtT(d.tmin)}°`:""}</span><span>${[rad?sky:dayTxt,dayTrust].filter(Boolean).join(" · ")}</span></div>`+(code!=null?ico(code,nt,"hero"):"")+(v?.wind!=null?`<div class="wl">${windSvg(v.dir,26,v.wind)}<em>${fmtW(v.wind)}</em><u>${spu()}</u><small>${tr("du","from")} ${compass(v.dir)} · ${tr("rafales","gusts")} ${fmtW(v.gust)}</small></div>`:"");
   if(meMark&&v){const e=meMark.getElement()?.querySelector(".card");if(e)e.outerHTML=card(place.name,v,today,night(t),true)}
   const showCities=h>2;
@@ -535,7 +546,7 @@ async function setPlace(p){
   loadRadar(p,id).catch(()=>{});
   try{
     let d;try{d=await forecast(p.lat,p.lon,KEYS,20*60e3,0)}catch(e1){if(!/erreur 400/.test(e1.message))throw e1;d=await forecast(p.lat,p.lon,KEYS.slice(0,4),20*60e3,0)}
-    if(id!==seq)return;TZ=d.timezone||TZ;PF=mkPF(TZ);place.tz=TZ;setUnits();P=rows(d,true);if(d.__stale)$("msg").textContent=(!navigator.onLine?tr("Hors connexion : données de ","Offline: data from "):Date.now()<coolEnd()?tr("Limite de requêtes atteinte : données de ","Request limit reached: data from "):tr("Prévisions momentanément indisponibles : données de ","Forecast temporarily unavailable: data from "))+new Date(d.__stale).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+".";await drawRibbon();renderDays();if(!setPlace.done){setPlace.done=1;$("col").scrollTop=yOf(0)}update(hOf($("col").scrollTop));
+    if(id!==seq)return;TZ=d.timezone||TZ;PF=mkPF(TZ);place.tz=TZ;setUnits();P=rows(d,true);fcVer++;if(d.__stale)$("msg").textContent=(!navigator.onLine?tr("Hors connexion : données de ","Offline: data from "):Date.now()<coolEnd()?tr("Limite de requêtes atteinte : données de ","Request limit reached: data from "):tr("Prévisions momentanément indisponibles : données de ","Forecast temporarily unavailable: data from "))+new Date(d.__stale).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+".";await drawRibbon();renderDays();if(!setPlace.done){setPlace.done=1;$("col").scrollTop=yOf(0)}update(hOf($("col").scrollTop));
   }catch(e){if(id===seq){P=null;$("days").innerHTML="";const c=$("rib").getContext("2d");c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,$("rib").width,$("rib").height);ROWS=[];update(curH);$("msg").textContent=tr("Prévisions indisponibles","Forecast unavailable")+" ("+e.message+")."}}
 }
 map.on("click",async e=>{const p={name:tr("Point choisi","Selected point"),lat:+e.latlng.lat.toFixed(4),lon:+wrapLon(e.latlng.lng).toFixed(4),keep:true};
