@@ -136,11 +136,19 @@ function rows(d,hourlyVars){
     H.push({t:Date.parse(t+"Z")-off,wind:mean(vals(h,"wind_speed_10m",i)),gust:mean(vals(h,"wind_gusts_10m",i)),dir:circ(vals(h,"wind_direction_10m",i)),temp:mean(T),lo:Math.min(...T),hi:Math.max(...T),n:T.length,rain:mean(R)??0,wet:R.length?R.filter(v=>v>=.1).length/R.length:0,code:vote(vals(h,"weather_code",i))});agree(H.at(-1),.1)});
   x.time.forEach((t,i)=>{const T=vals(x,"temperature_2m_max",i);if(!T.length)return;const R=vals(x,"precipitation_sum",i),first=n=>vals(x,n,i)[0];
     D.push({t:Date.parse(t+"T12:00Z")-off,wind:mean(vals(x,"wind_speed_10m_max",i)),gust:mean(vals(x,"wind_gusts_10m_max",i)),dir:circ(vals(x,"wind_direction_10m_dominant",i)),temp:mean(T),lo:Math.min(...T),hi:Math.max(...T),n:T.length,tmin:mean(vals(x,"temperature_2m_min",i)),rain:mean(R)??0,wet:R.length?R.filter(v=>v>=1).length/R.length:0,code:vote(vals(x,"weather_code",i)),day:t,rise:first("sunrise")&&Date.parse(first("sunrise")+"Z")-off,set:first("sunset")&&Date.parse(first("sunset")+"Z")-off,daily:true});agree(D.at(-1),.3)});
-  /* l'icône du jour doit raconter la même chose que ses heures : pluie quasi continue = pluie, pluie par intermittence = averses */
-  if(hourlyVars)for(const d of D){const hs=H.filter(h=>h.t>=d.t-12*36e5&&h.t<d.t+12*36e5);if(hs.length>=23){d.rain=hs.reduce((a,h)=>a+h.rain,0);agree(d,.3)}if(hs.length<18)continue;const share=hs.filter(h=>h.rain>=.1).length/hs.length;
-    if(d.code>=80&&d.code<=82&&share>=.6)d.code=d.rain>=10?65:d.rain>=2.5?63:61;
-    else if((d.code===61||d.code===63||d.code===65)&&share<.3)d.code=d.code+19}
+  /* l'icône du jour raconte la journée (7 h à 22 h) : pluie presque tout le temps = pluie ; une partie seulement = soleil, nuage et pluie ; la nuit seulement = ciel de la journée */
+  if(hourlyVars)for(const d of D){const hs=H.filter(h=>h.t>=d.t-12*36e5&&h.t<d.t+12*36e5);if(hs.length>=23){d.rain=hs.reduce((a,h)=>a+h.rain,0);agree(d,.3)}if(hs.length<18)continue;dayIcon(d,hs)}
   return{H,D};
+}
+const LIQ=c=>(c>=51&&c<=55)||(c>=61&&c<=65)||(c>=80&&c<=82);
+function dayIcon(d,hs){
+  const hr=h=>12+(h.t-d.t)/36e5,wet=h=>h.rain>=.1,day=hs.filter(h=>hr(h)>=7&&hr(h)<22),w=day.filter(wet),mm=w.reduce((a,h)=>a+h.rain,0);
+  if(!day.length||!(LIQ(d.code)||d.code<=3))return;
+  if(w.length/day.length>=.7){if(!LIQ(d.code)||d.code>=80)d.code=d.rain>=10?65:d.rain>=2.5?63:61;return}
+  if(w.length>=2&&mm>=.3||mm>=.5){
+    d.code=80;const on=[[7,12],[12,18],[18,22]].map(([a,b])=>{const n=day.filter(h=>hr(h)>=a&&hr(h)<b&&wet(h));return n.length>=2||n.some(h=>h.rain>=.5)?1:0}).join("");
+    d.txt={"100":tr("Pluie le matin","Morning rain"),"010":tr("Pluie l’après-midi","Afternoon rain"),"001":tr("Pluie le soir","Evening rain"),"011":tr("Pluie dès l’après-midi","Rain from afternoon"),"110":tr("Pluie jusqu’au soir","Rain until evening"),"101":tr("Pluie matin et soir","Rain morning, evening")}[on]||tr("Pluie par moments","Rain at times");return}
+  if(LIQ(d.code)){const c=vote(day.filter(h=>!wet(h)&&!WET(h.code)).map(h=>h.code).filter(c=>c!=null));d.code=c??3;if(d.rain>=.3)d.txt=tr("Pluie la nuit","Rain at night")}
 }
 /* accord des modèles en % : pluie oui/non (moitié) + écart de température (moitié) */
 const agr=v=>{const r=Math.max(v.wet,1-v.wet),t=Math.max(0,1-(v.hi-v.lo)/8);return Math.round(50*r+50*t)};
@@ -484,7 +492,7 @@ function update(h){
   if(d){dayTxt=d.rain>=1?`💧 ${fmt(d.rain,1)} mm`+(d.wet<.8?` · ${Math.round(d.wet*KEYS.length)}/${KEYS.length} ${tr("modèles","models")}`:""):d.rain>=.3?`💧 ${tr("faibles pluies","light rain")} (${fmt(d.rain,1)} mm)`:tr("journée sèche","dry day");
     dayTrust=d.n<2?tr("un seul modèle","single model"):agr(d)+" %"}
   const title=dayName(t,{weekday:"long",day:"numeric"})+(v?.daily?"":" · "+(Math.abs(h)<=2?local(t).slice(11,16):local(t).slice(11,13)+(FR?" h":":00")));
-  $("say").innerHTML=`<div class="big">${v?fmtT(v.temp)+"°<span style=\"font-size:20px;font-weight:500;letter-spacing:0;margin-left:2px\">"+(tf?"F":"C")+"</span>":"–"}</div><div class="txt"><b>${esc(title)}</b><span>${d?kind(d.code)[1]+` · ${tr("jour","day")} ${fmtT(d.temp)}° ${tr("nuit","night")} ${fmtT(d.tmin)}°`:""}</span><span>${[rad?sky:dayTxt,dayTrust].filter(Boolean).join(" · ")}</span></div>`+(code!=null?ico(code,nt,"hero"):"")+(v?.wind!=null?`<div class="wl">${windSvg(v.dir,26,v.wind)}<em>${fmtW(v.wind)}</em><u>${spu()}</u><small>${tr("du","from")} ${compass(v.dir)} · ${tr("rafales","gusts")} ${fmtW(v.gust)}</small></div>`:"");
+  $("say").innerHTML=`<div class="big">${v?fmtT(v.temp)+"°<span style=\"font-size:20px;font-weight:500;letter-spacing:0;margin-left:2px\">"+(tf?"F":"C")+"</span>":"–"}</div><div class="txt"><b>${esc(title)}</b><span>${d?(d.txt||kind(d.code)[1])+` · ${tr("jour","day")} ${fmtT(d.temp)}° ${tr("nuit","night")} ${fmtT(d.tmin)}°`:""}</span><span>${[rad?sky:dayTxt,dayTrust].filter(Boolean).join(" · ")}</span></div>`+(code!=null?ico(code,nt,"hero"):"")+(v?.wind!=null?`<div class="wl">${windSvg(v.dir,26,v.wind)}<em>${fmtW(v.wind)}</em><u>${spu()}</u><small>${tr("du","from")} ${compass(v.dir)} · ${tr("rafales","gusts")} ${fmtW(v.gust)}</small></div>`:"");
   if(meMark&&v){const e=meMark.getElement()?.querySelector(".card");if(e)e.outerHTML=card(place.name,v,today,night(t),true)}
   const showCities=h>2;
   for(const o of cityMarks){const el=o.m.getElement();if(!el)continue;el.style.opacity=showCities?1:0;if(!showCities)continue;
