@@ -7,15 +7,15 @@
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <script src="vendor/leaflet/leaflet.js"></script>
 <style>
-:root{--weather-bg:#0a2f4a;--weather-panel:#0b3350;--weather-blue:#2a73b8;--weather-cyan:#8fe0ff;--weather-text:#FFFFFF;--weather-muted:#d3e6f2;--weather-sun:#FFC928;--weather-border:rgba(255,255,255,.3);--cw:160px}
+:root{--weather-bg:#0a2f4a;--weather-panel:#0b3350;--weather-blue:#2a73b8;--weather-cyan:#8fe0ff;--weather-text:#FFFFFF;--weather-muted:#d3e6f2;--weather-sun:#FFC928;--weather-border:rgba(255,255,255,.3);--cw:0px;--rh:80px;--hh:150px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--weather-bg);color:var(--weather-text);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-#map{position:fixed;inset:0;background:var(--weather-bg)}#map.sat .leaflet-tile-pane{filter:brightness(.85) saturate(.9)}
+#map{position:fixed;inset:0;background:var(--weather-bg)}#map.nat .leaflet-tile-pane{filter:brightness(.93) saturate(1.45)}#map.sat .leaflet-tile-pane{filter:brightness(.85) saturate(.9)}
 header{position:fixed;z-index:1100;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) 12px 10px;background-image:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,0) 45%),linear-gradient(90deg,rgba(0,0,0,.28) 0,rgba(0,0,0,.14) 55%,rgba(0,0,0,0) 90%),linear-gradient(180deg,rgba(40,120,190,.16) 0,rgba(18,88,150,.34) 50%,rgba(10,58,92,.78) 100%),var(--scene,none);background-position:0 0,0 0,0 0,78% center;background-size:100% 100%,100% 100%,100% 100%,cover;background-repeat:no-repeat;background-color:#1f5f99;border-bottom:1px solid rgba(190,230,255,.55);box-shadow:0 8px 22px #0007}
 .search{display:flex;gap:8px;position:relative;z-index:10}
-.btn{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:16px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.45);box-shadow:0 4px 14px #0003;backdrop-filter:blur(12px);color:#fff;cursor:pointer;padding:0}#gps img{filter:hue-rotate(-75deg) saturate(1.2)}.btn img{width:23px;height:23px}html.rhid{--cw:0px!important}html.rhid #col,html.rhid #colbg,html.rhid #sel,html.rhid #cur{display:none}
-#rhide{position:fixed;z-index:960;left:calc(var(--cw) - 1px);width:26px;height:44px;border-radius:0 14px 14px 0;border:1px solid var(--weather-border);border-left:0;background:rgba(10,56,92,.78);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer;backdrop-filter:blur(8px)}
-#rhide svg{width:16px;height:16px;transition:transform .2s}html.rhid #rhide svg{transform:rotate(180deg)}
+.btn{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:16px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.45);box-shadow:0 4px 14px #0003;backdrop-filter:blur(12px);color:#fff;cursor:pointer;padding:0}#gps img{filter:hue-rotate(-75deg) saturate(1.2)}.btn img{width:23px;height:23px}html.rhid{--rh:0px!important}html.rhid #col,html.rhid #colbg,html.rhid #sel,html.rhid #cur{display:none}
+#rhide{position:fixed;z-index:870;left:10px;width:46px;height:24px;border-radius:0 0 14px 14px;border:1px solid var(--weather-border);border-top:0;background:rgba(10,56,92,.85);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer;backdrop-filter:blur(8px)}
+#rhide svg{width:16px;height:16px;transform:rotate(90deg);transition:transform .2s}html.rhid #rhide svg{transform:rotate(270deg)}
 #optp{position:absolute;left:0;width:240px;max-height:calc(100dvh - 70px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;top:48px;z-index:20;padding:8px 10px;border-radius:14px;background:rgba(9,48,76,.97);border:1px solid var(--weather-border);box-shadow:0 12px 30px #000a;font:600 13px system-ui}
 #optp input[type=range]{width:100%;accent-color:#80C936;margin:2px 0 4px}.ag{color:#9be37a;font-weight:700}.card .r2{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:1px}.card small.wd{display:flex;align-items:center;justify-content:center;gap:2px;margin-top:1px}.card small.ag{margin:2px auto 0;padding:0 6px;border-radius:8px;background:rgba(45,179,106,.2);color:#8fe8b0;text-align:center;width:max-content}.card.hl small.ag{background:rgba(18,100,56,.14);color:#126438}#optp .seg{display:flex;gap:4px;margin:2px 0 6px}#optp .seg button{flex:1;padding:6px 0;border-radius:9px;border:1px solid var(--weather-border);background:#0b3350;color:var(--weather-text);font:700 12px system-ui;cursor:pointer}#optp .seg button.on{background:#80C936;color:#073D25;border-color:#80C936}#optp b.h{margin-top:8px}#optp b{display:block;font:700 10px system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--weather-muted);margin-bottom:4px}
 #optp label{display:flex;align-items:center;gap:8px;padding:5px 0;color:var(--weather-text)}#optp input{accent-color:#80C936;width:16px;height:16px;margin:0}#optp label.lock{opacity:.6}
@@ -30,12 +30,11 @@ input[type=search]{flex:1;min-width:0;font:600 15px system-ui;color:var(--weathe
 #say .txt{min-width:0;flex:1}#say b{display:block;font-size:15px;font-weight:700;white-space:nowrap}#say span{display:block;font-size:11.5px;color:#e3f0f8;margin-top:2px}
 #say .ck{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#2db36a;vertical-align:-5px;margin-left:6px}#say .ck svg{width:12px;height:12px}#say b::first-letter,#say span::first-letter{text-transform:uppercase}
 #say .hero{width:54px;height:54px;margin-right:-2px;filter:drop-shadow(0 6px 14px #0008)}
-#colbg{position:fixed;z-index:880;left:0;width:var(--cw);border-radius:0;background:linear-gradient(160deg,rgba(10,56,92,.72),rgba(14,84,112,.66));backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.3);border-left:0;box-shadow:0 12px 32px #0006}
-#sel{position:fixed;z-index:890;left:4px;width:calc(var(--cw) - 8px);height:42px;border-radius:21px;background:linear-gradient(110deg,rgba(27,138,78,.95),rgba(45,179,106,.9));border:1px solid rgba(170,255,205,.6);box-shadow:0 0 18px rgba(45,179,106,.35);pointer-events:none}
-#col{position:fixed;z-index:900;left:0;width:var(--cw);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:0}#col::-webkit-scrollbar{display:none}
-#col canvas{display:block;width:var(--cw)}
-#cur{position:fixed;z-index:950;left:var(--cw);right:0;height:0;border-top:3px solid var(--weather-sun);pointer-events:none;box-shadow:0 0 10px #ffc92888}
-#cur::before{content:"";position:absolute;left:-8px;top:-10px;width:16px;height:16px;border-radius:50%;background:var(--weather-sun);box-shadow:0 0 12px #ffc928}
+#colbg{position:fixed;z-index:880;left:0;right:0;height:var(--rh);background:linear-gradient(160deg,rgba(10,56,92,.72),rgba(14,84,112,.66));backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,.3);box-shadow:0 8px 20px #0005}
+#sel{position:fixed;z-index:890;width:46px;border-radius:18px;background:linear-gradient(160deg,rgba(27,138,78,.95),rgba(45,179,106,.9));border:1px solid rgba(170,255,205,.6);box-shadow:0 0 18px rgba(45,179,106,.35);pointer-events:none}
+#col{position:fixed;z-index:900;left:0;right:0;height:var(--rh);display:flex;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x}#col::-webkit-scrollbar{display:none}
+#col>*{flex:none}#rib{display:flex}#col canvas{display:block;height:var(--rh)}
+#cur{position:fixed;z-index:950;width:0;height:0;border:7px solid transparent;border-top-color:var(--weather-sun);pointer-events:none;filter:drop-shadow(0 0 5px #ffc928)}
 .city,.me{display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .3s}.me{justify-content:flex-end}
 .card{display:flex;align-items:center;gap:3px;padding:3px 8px 3px 4px;border-radius:16px;background:rgba(9,48,76,.86);border:1px solid rgba(150,205,240,.5);box-shadow:0 8px 20px #0007;backdrop-filter:blur(12px);color:#fff;line-height:1.08;white-space:nowrap}
 .card.sun{border:2px solid var(--weather-sun);box-shadow:0 0 14px #ffc92866,0 8px 20px #000a}
@@ -65,7 +64,7 @@ input[type=search]{flex:1;min-width:0;font:600 15px system-ui;color:var(--weathe
 <label class="field"><img src="assets/icons/location.svg" alt=""><input type="search" id="q" placeholder="City or golf course" autocomplete="off" aria-label="Search"></label>
 <button class="btn" id="gps" aria-label="My location"><img src="assets/icons/pin.svg" alt=""></button><div id="sugg" hidden></div></div>
 <div id="msg"></div><div id="say"><div class="txt"><b>Loading…</b></div></div></header>
-<button id="rhide" aria-label="Hide strip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div id="colbg"></div><div id="sel"></div><div id="col"><div id="pad"></div><canvas id="rib"></canvas><div id="pad2"></div></div>
+<button id="rhide" aria-label="Hide strip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div id="colbg"></div><div id="sel"></div><div id="col"><div id="pad"></div><div id="rib"></div><div id="pad2"></div></div>
 <div id="cur"></div>
 <nav id="days" aria-label="Next 14 days"></nav>
 <script src="villes.js?v=12"></script><script src="monde.js"></script>
@@ -185,12 +184,19 @@ function valueAt0(P,t,limitH){
 }
 
 /* échelle du temps : 10 min, puis l'heure, puis 3 h, puis le jour, de plus en plus compressée */
-const SEG=[[-2,2,168],[2,72,42],[72,168,14],[168,360,4.5]],TOTAL=SEG.reduce((s,[a,b,k])=>s+(b-a)*k,0);
-const yOf=h=>{let y=0;for(const [a,b,k] of SEG){if(h<=b)return y+Math.max(0,h-a)*k;y+=(b-a)*k}return y};
-const hOf=y=>{for(const [a,b,k] of SEG){const L=(b-a)*k;if(y<=L)return a+y/k;y-=L}return 360};
+/* une colonne = une heure, toutes de même largeur : quarts d'heure jusqu'à la première heure pleine après +2 h, puis chaque heure jusqu'à 7 jours, puis les jours */
+const COLW=46;let COLS=[],TOTAL=0;
+function buildCols(){const Q=9e5,end=Math.ceil((NOW+2*HR)/HR)*HR,nq=Math.round(NOW/Q)*Q;COLS=[];
+  for(let t=Math.ceil((NOW-2*HR)/Q)*Q;t<end;t+=Q)COLS.push(t===nq?[NOW,"m"]:[t,"m"]);
+  for(let t=end;t<=NOW+168*HR;t+=HR)COLS.push([t,"h"]);
+  for(let t=Math.ceil((NOW+168*HR)/HR)*HR;t<=NOW+361*HR;t+=HR)if(local(t).slice(11,13)==="12")COLS.push([t,"d"]);
+  TOTAL=COLS.length*COLW}
+const yOf=h=>{const t=NOW+h*HR;let i=0;while(i<COLS.length-2&&t>=COLS[i+1][0])i++;const a=COLS[i][0],b=COLS[i+1][0];return COLW*(i+.5+Math.max(0,Math.min(1,(t-a)/(b-a))))};
+const hOf=y=>{const u=Math.max(0,Math.min(COLS.length-1,y/COLW-.5)),i=Math.min(COLS.length-2,Math.floor(u)),a=COLS[i][0],b=COLS[i+1][0];return(a+(b-a)*(u-i)-NOW)/HR};
 let NOW=Date.now();const HR=36e5;
 let TZ="Europe/Paris";const mkPF=z=>new Intl.DateTimeFormat("sv-SE",{timeZone:z,dateStyle:"short",timeStyle:"short"});let PF=mkPF(TZ);
 const local=t=>PF.format(new Date(t)).replace(" ","T");
+buildCols();
 const dayName=(t,o)=>new Date(t).toLocaleDateString(LOC,{timeZone:TZ,...o});
 
 const tcol=t=>{if(t==null||isNaN(t))return"#cbd5e1";const S=[[-5,[167,139,250]],[0,[125,170,250]],[7,[125,211,252]],[13,[134,239,172]],[19,[253,224,71]],[26,[253,186,116]],[33,[248,113,113]]];
@@ -211,43 +217,30 @@ let P=null,LIMIT=NOW+168*HR;
 const OPT=(()=>{try{return{sky:1,temp:1,wind:1,rain:1,agree:1,...JSON.parse(localStorage.getItem("gw-rib")||"{}")}}catch(e){return{sky:1,temp:1,wind:1,rain:1,agree:1}}})();
 const ld=(k,d)=>{try{return{...d,...JSON.parse(localStorage.getItem(k)||"{}")}}catch(e){return d}};
 const OPM=ld("gw-map",{sky:1,temp:1,rain:1,wind:1,agree:1}),OPB=ld("gw-bar",{sky:1,temp:1,rain:1,agree:1,wind:1});
-const ribW=()=>32+(OPT.sky?24:0)+(OPT.temp?31:0)+(OPT.wind?38:0)+(OPT.agree?31:0)+(OPT.rain?28:0);
-let CW=ribW();document.documentElement.style.setProperty("--cw",CW+"px");let ROWS=[];
+const ribH=()=>26+(OPT.sky?27:0)+(OPT.temp?18:0)+(OPT.wind?17:0)+(OPT.rain?15:0)+(OPT.agree?14:0);
+const setRH=()=>document.documentElement.style.setProperty("--rh",ribH()+"px");setRH();let ROWS=[];
 async function drawRibbon(){
-  await iconReady;const cv=$("rib"),dpr=Math.min(2,devicePixelRatio||1),x=cv.getContext("2d");
-  cv.width=CW*dpr;cv.height=Math.ceil(TOTAL*dpr);cv.style.height=TOTAL+"px";x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,CW,TOTAL);
-  const labels=[];
-  for(let t=Math.ceil((NOW-2*HR)/9e5)*9e5;t<=NOW+2*HR;t+=9e5)if(Math.abs(t-NOW)>11*6e4)labels.push([t,"m"]);
-  labels.push([NOW,"m"]);
-  for(let t=Math.ceil((NOW+2*HR+1)/HR)*HR;t<=NOW+168*HR;t+=HR){const h=+local(t).slice(11,13);if(t<=NOW+72*HR||h%3===0)labels.push([t,"h"])}
-  const days=[];for(let t=Math.ceil((NOW-2*HR)/HR)*HR;t<=NOW+361*HR;t+=HR){const l=local(t);if(l.slice(11,13)==="00")days.push(t);if(t>NOW+168*HR&&l.slice(11,13)==="12")labels.push([t,"d"])}
-  /* deux lignes trop proches (passage du pas de 15 min au pas horaire) : on garde la plus utile, jamais de chevauchement */
-  const keep=[];for(const L of labels.filter(([t,k])=>k==="d"||t===NOW||local(t).slice(11,16)!=="00:00").sort((a,b)=>a[0]-b[0])){const y=yOf((L[0]-NOW)/HR),p=keep.at(-1);
-    if(p&&y-p.y<34){if(L[0]===NOW)keep[keep.length-1]={L,y};continue}keep.push({L,y})}
-  labels.length=0;keep.forEach(o=>labels.push(o.L));
-  x.textBaseline="middle";ROWS=[];const y0=yOf(0);
-  x.fillStyle="rgba(0,0,0,.2)";x.fillRect(0,0,CW,y0);
-  for(const [t,k] of labels){const y=yOf((t-NOW)/HR),l=local(t),v=valueAt(P,t,LIMIT);
-    if(k!=="d"&&l.slice(11,16)==="00:00"&&t!==NOW)continue;ROWS.push(y);
-    x.textAlign="left";x.globalAlpha=t<NOW-6e4?.4:1;
-    if(t===NOW){x.font="800 9.5px system-ui";const tx=l.slice(11,16),w=x.measureText(tx).width+8;x.fillStyle="#FFC928";x.beginPath();x.roundRect(1,y-8,w,16,8);x.fill();x.fillStyle="#073D25";x.fillText(tx,5,y+.5)}
-    else if(k!=="d"){x.font=k==="m"?"500 9.5px system-ui":"500 11px system-ui";x.fillStyle="#e3f0f8";x.fillText(k==="m"?l.slice(11,16):l.slice(11,13)+(FR?"h":":00"),4,y)}
-    if(!v)continue;
-    let cx=k==="d"?4:32;
-    if(OPT.sky){const im=IMG[wname(v.code,night(t))];if(im?.complete)x.drawImage(im,cx,y-11,22,22);cx+=24}
-    if(OPT.temp){x.font="700 13px system-ui";x.fillStyle="#F7F2E5";x.fillText(fmtT(v.temp)+"°",cx,y-(k==="d"?0:0));
-      if(k==="d"){x.font="500 10px system-ui";x.fillStyle="#d3e6f2";x.fillText(fmtT(v.tmin)+"°",cx,y+10)}cx+=31}
-    if(OPT.wind&&v.wind!=null){x.save();x.translate(cx+5,y);x.rotate((v.dir+180)*Math.PI/180);x.beginPath();x.moveTo(0,-8);x.lineTo(6,8);x.lineTo(0,4);x.lineTo(-6,8);x.closePath();x.fillStyle=wcol(v.wind);x.strokeStyle="#073D25";x.lineWidth=1.2;x.fill();x.stroke();x.restore();
-      x.font="700 13px system-ui";x.fillStyle="#F7F2E5";x.fillText(fmtW(v.wind),cx+13,y-4);x.font="500 9px system-ui";x.fillStyle="#d3e6f2";x.fillText(fmtW(v.gust),cx+13,y+8)}
-    if(OPT.agree&&v.n>=2){const a=agr(v);x.font="700 10px system-ui";x.fillStyle=a>=80?"#9be37a":a>=60?"#ffd34d":"#ff9a7a";x.fillText(a+"%",CW-31-(OPT.rain?0:-3),y)}
-    if(!OPT.rain)continue;const mm=v.rain,show=v.daily?mm>=.3:mm>=.1,mx=CW-28-(OPT.agree&&v.n>=2?31:0);
-    x.textAlign="left";
-    if(show){x.font="700 10px system-ui";x.fillStyle="#7DDCFF";x.fillText(fmt(mm,mm<10?1:0),mx,y-5);x.font="9px system-ui";x.fillText("mm",mx,y+6)}
-    else{x.font="700 10px system-ui";x.fillStyle="rgba(247,242,229,.45)";x.fillText("0",mx,y-5);x.font="9px system-ui";x.fillText("mm",mx,y+6)}}
-  x.globalAlpha=1;x.strokeStyle="rgba(255,201,40,.55)";x.lineWidth=1;x.setLineDash([3,3]);x.beginPath();x.moveTo(36,y0+.5);x.lineTo(CW,y0+.5);x.stroke();x.setLineDash([]);
-  for(const t of days){const y=yOf((t-NOW)/HR);if(y<=0||y>=TOTAL)continue;
-    x.font="700 11px system-ui";x.textAlign="center";const lab=dayName(t,{weekday:"long",day:"numeric"}),wd=x.measureText(lab).width+20;
-    x.fillStyle="#0b3d63";x.strokeStyle="rgba(255,255,255,.4)";x.lineWidth=1;x.beginPath();x.roundRect((CW-wd)/2,y-11,wd,22,11);x.fill();x.stroke();x.fillStyle="#F7F2E5";x.fillText(lab,CW/2,y+1)}
+  await iconReady;buildCols();const RH=ribH(),dpr=Math.min(2.5,devicePixelRatio||1),N=40,rib=$("rib"),parts=[];ROWS=COLS.map((_,i)=>(i+.5)*COLW);rib.style.width=TOTAL+"px";
+  /* plusieurs canevas de 40 colonnes : un seul serait trop large pour certains téléphones */
+  for(let s=0;s<COLS.length;s+=N){const part=COLS.slice(s,s+N),cv=document.createElement("canvas"),w=part.length*COLW,x=cv.getContext("2d");cv.width=w*dpr;cv.height=RH*dpr;cv.style.width=w+"px";x.setTransform(dpr,0,0,dpr,0,0);paintCols(x,part,RH);parts.push(cv)}
+  rib.replaceChildren(...parts);
+}
+function paintCols(x,part,RH){
+  x.textBaseline="middle";x.textAlign="center";
+  part.forEach(([t,k],n)=>{const c=(n+.5)*COLW,l=local(t),v=valueAt(P,t,LIMIT);
+    if(t<NOW){x.globalAlpha=1;x.fillStyle="rgba(0,0,0,.2)";x.fillRect(c-COLW/2,0,COLW,RH)}
+    x.globalAlpha=t<NOW-6e4?.45:1;
+    if(t===NOW){x.font="800 11px system-ui";const tx=l.slice(11,16),w=x.measureText(tx).width+8;x.fillStyle="#FFC928";x.beginPath();x.roundRect(c-w/2,5,w,16,8);x.fill();x.fillStyle="#073D25";x.fillText(tx,c,13.5)}
+    else if(k!=="d"&&l.slice(11,16)==="00:00"){/* minuit : le nouveau jour remplace « 00 h », les données restent dessous */
+      const tx=dayName(t,{weekday:"short",day:"numeric"}).replace(".","");x.fillStyle="rgba(255,255,255,.28)";x.fillRect(c-COLW/2,0,1,RH);x.font="700 11px system-ui";const w=Math.min(COLW-3,x.measureText(tx).width+8);x.fillStyle="#e8f5ff";x.beginPath();x.roundRect(c-w/2,5,w,16,8);x.fill();x.fillStyle="#0b3d63";x.fillText(tx,c,13.5,COLW-7)}
+    else{x.font=k==="h"?"600 12px system-ui":"600 11px system-ui";x.fillStyle="#e3f0f8";x.fillText(k==="m"?l.slice(11,16):k==="d"?dayName(t,{weekday:"short",day:"numeric"}).replace(".",""):l.slice(11,13)+(FR?" h":":00"),c,13)}
+    if(!v)return;let y=23;
+    if(OPT.sky){const im=IMG[wname(v.code,k==="d"?false:night(t))];if(im?.complete)x.drawImage(im,c-13,y,26,26);y+=27}
+    if(OPT.temp){x.fillStyle="#fff";if(k==="d"){x.font="700 13px system-ui";x.fillText(fmtT(v.temp)+"°",c-9,y+8);x.font="500 11px system-ui";x.fillStyle="#d3e6f2";x.fillText(fmtT(v.tmin)+"°",c+13,y+8)}else{x.font="700 15px system-ui";x.fillText(fmtT(v.temp)+"°",c+2,y+8)}y+=18}
+    if(OPT.wind){if(v.wind!=null){x.save();x.translate(c-10,y+8);x.rotate((v.dir+180)*Math.PI/180);x.beginPath();x.moveTo(0,-7);x.lineTo(5,7);x.lineTo(0,3.5);x.lineTo(-5,7);x.closePath();x.fillStyle=wcol(v.wind);x.strokeStyle="#073D25";x.lineWidth=1;x.fill();x.stroke();x.restore();
+      x.font="700 12px system-ui";x.fillStyle="#fff";x.fillText(fmtW(v.wind),c+8,y+8)}y+=17}
+    if(OPT.rain){const mm=v.rain,show=v.daily?mm>=.3:mm>=.1;x.font=show?"700 11px system-ui":"500 11px system-ui";x.fillStyle=show?"#8fe0ff":"rgba(227,240,248,.6)";x.fillText(show?fmt(mm,mm<10?1:0)+" mm":"0",c,y+7);y+=15}
+    if(OPT.agree&&v.n>=2){const a=agr(v);x.font="700 10px system-ui";x.fillStyle=a>=80?"#9be37a":a>=60?"#ffd34d":"#ff9a7a";x.fillText(a+"%",c,y+6)}});
 }
 
 const revName=async(lat,lon)=>{try{const c=await getJSON(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=${FR?"fr":"en"}`);const n=c.city||c.locality;if(n)return{name:n,cc:c.countryCode}}catch(e){}
@@ -257,13 +250,13 @@ const map=L.map("map",{zoomControl:false,zoomSnap:.25,minZoom:4,maxZoom:10}).set
 const ESRI="https://server.arcgisonline.com/ArcGIS/rest/services/";
 const credit=' · <a href="https://www.rainviewer.com">RainViewer</a> · Open-Meteo',tile=(p,o)=>L.tileLayer(ESRI+p+"/MapServer/tile/{z}/{y}/{x}",o);
 const BASES={Satellite:L.layerGroup([tile("World_Imagery",{attribution:"Tiles © Esri"+credit}),tile("Reference/World_Boundaries_and_Places",{pane:"shadowPane"})]),
-  Sombre:L.layerGroup([tile("Canvas/World_Dark_Gray_Base",{attribution:"Tiles © Esri"+credit,maxNativeZoom:16}),tile("Canvas/World_Dark_Gray_Reference",{pane:"shadowPane",maxNativeZoom:16})]),
-  Clair:L.layerGroup([tile("Canvas/World_Light_Gray_Base",{attribution:"Tiles © Esri"+credit,maxNativeZoom:16}),tile("Canvas/World_Light_Gray_Reference",{pane:"shadowPane",maxNativeZoom:16})]),
+  Nature:tile("World_Topo_Map",{attribution:"Tiles © Esri"+credit}),
+  Routes:tile("World_Street_Map",{attribution:"Tiles © Esri"+credit}),
   Relief:L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap contributors, SRTM | © OpenTopoMap"+credit,maxZoom:17})};
-const useBase=n=>{BASES[n].addTo(map);map.getContainer().classList.toggle("sat",n==="Satellite")};
-let base=store("fond2");if(!BASES[base])base="Relief";useBase(base);
+const useBase=n=>{BASES[n].addTo(map);map.getContainer().classList.toggle("sat",n==="Satellite");map.getContainer().classList.toggle("nat",n==="Nature")};
+let base=store("fond2");if(base==="Sombre"||base==="Clair")base="Nature";if(!BASES[base])base="Relief";useBase(base);
 L.control.layers(BASES,null,{position:"topright"}).addTo(map);
-map.on("baselayerchange",e=>{store("fond2",e.name);map.getContainer().classList.toggle("sat",e.name==="Satellite")});
+map.on("baselayerchange",e=>{store("fond2",e.name);map.getContainer().classList.toggle("sat",e.name==="Satellite");map.getContainer().classList.toggle("nat",e.name==="Nature")});
 const cities=L.layerGroup().addTo(map);let meMark=null,place=null,seq=0,curH=0,radar=null,over=null,rmeta=null;
 const SIZE=512,G=128;
 const RC="gw-radar-v2";try{caches.delete("gw-radar-v1").catch(()=>{})}catch(e){}
@@ -451,16 +444,17 @@ function ptName(lat,lon){const k="pt:"+lat+","+lon;if(ptNames[k])return ptNames[
   const R=6371,dl=(lat-place.lat)*Math.PI/180,dn=(lon-place.lon)*Math.PI/180,a=Math.sin(dl/2)**2+Math.cos(place.lat*Math.PI/180)*Math.cos(lat*Math.PI/180)*Math.sin(dn/2)**2,km=2*R*Math.asin(Math.sqrt(a));
   const br=(Math.atan2(Math.sin(dn)*Math.cos(lat*Math.PI/180),Math.cos(place.lat*Math.PI/180)*Math.sin(lat*Math.PI/180)-Math.sin(place.lat*Math.PI/180)*Math.cos(lat*Math.PI/180)*Math.cos(dn))*180/Math.PI+360)%360;
   return Math.round(imp?km*.621371:km)+(imp?" mi ":" km ")+compass(br)}let cityMarks=[];
+const topH=()=>document.querySelector("header").offsetHeight+(document.documentElement.classList.contains("rhid")?0:ribH());
 function pickCities(){
   fcVer++;if(FC.g)loadCloud();
   cities.clearLayers();cityMarks=[];const size=map.getSize(),w=100,h=64,taken=[];
   if(place){const q=map.latLngToContainerPoint([place.lat,place.lon]);taken.push({x:q.x,y:q.y-40,w:150,h:96})}
   for(const c of VILLES){if(cityMarks.length>=28)break;const q=map.latLngToContainerPoint([c[1],c[2]]);
-    const hh=document.querySelector("header").offsetHeight;if(q.x<cwPx()+w/2+4||q.y<hh+h/2||q.x>size.x-w/2-4||q.y>size.y-$("days").offsetHeight-h/2-(q.x>size.x-110?100:44))continue;
+    const hh=topH();if(q.x<cwPx()+w/2+4||q.y<hh+h/2||q.x>size.x-w/2-4||q.y>size.y-$("days").offsetHeight-h/2-(q.x>size.x-110?100:44))continue;
     if(taken.some(o=>Math.abs(o.x-q.x)<(o.w+w)/2&&Math.abs(o.y-q.y)<(o.h+h)/2))continue;taken.push({x:q.x,y:q.y,w,h});
     cityMarks.push({c,key:"",m:L.marker([c[1],c[2]],{title:c[0],icon:L.divIcon({className:"city",iconSize:[w,h],html:""})}).on("click",()=>setPlace({name:c[0],lat:c[1],lon:c[2],keep:true})).addTo(cities)})}
   /* là où la liste de villes est clairsemée : des points de prévision autour du lieu, sur une grille fixe (ils ne bougent pas quand on déplace la carte) */
-  if(place&&cityMarks.length<8){const z=map.getZoom(),deg=40*360/(256*2**z),st=[.02,.05,.1,.15,.2,.25,.3,.4,.5,.6,.75,1,1.25,1.5,2].find(v=>v>=deg)||2,b=map.getBounds(),hh=document.querySelector("header").offsetHeight,pts=[];
+  if(place&&cityMarks.length<8){const z=map.getZoom(),deg=40*360/(256*2**z),st=[.02,.05,.1,.15,.2,.25,.3,.4,.5,.6,.75,1,1.25,1.5,2].find(v=>v>=deg)||2,b=map.getBounds(),hh=topH(),pts=[];
     for(let la=Math.ceil(b.getSouth()/st)*st;la<=b.getNorth();la+=st)for(let lo=Math.ceil(b.getWest()/st)*st;lo<=b.getEast();lo+=st){const lat=+la.toFixed(3),lon=+lo.toFixed(3);pts.push([lat,lon,(lat-place.lat)**2+((lon-place.lon)*Math.cos(lat*Math.PI/180))**2])}
     pts.sort((a,b)=>a[2]-b[2]);let added=0;
     for(const [lat,lon] of pts){if(cityMarks.length>=28||added>=8)break;const q=map.latLngToContainerPoint([lat,lon]);
@@ -520,23 +514,24 @@ function renderDays(){
   dayOn="";layout();pickCities();
 }
 $("days").onclick=e=>{const b=e.target.closest("[data-day]");if(!b)return;const r=P.D.find(x=>x.day===b.dataset.day);
-  const h=b.dataset.day===local(NOW).slice(0,10)?0:Math.min(359,(r.t-NOW)/HR);$("col").scrollTo({top:yOf(h),behavior:"smooth"})};
+  const h=b.dataset.day===local(NOW).slice(0,10)?0:Math.min(359,(r.t-NOW)/HR);$("col").scrollTo({left:yOf(h),behavior:"smooth"})};
 
 /* mise en page : le curseur reste au tiers haut de la colonne */
 let curOff=0;
 function layout(){
-  const top=document.querySelector("header").offsetHeight-14,bottom=$("days").offsetHeight;document.documentElement.style.setProperty("--dh",bottom+"px");const col=$("col"),hgt=innerHeight-top-bottom;
-  Object.assign(col.style,{top:top+"px",height:hgt+"px"});curOff=Math.round(hgt/3);
-  $("pad").style.height=curOff+"px";$("rib").style.height=TOTAL+"px";$("pad2").style.height=(hgt-curOff)+"px";$("cur").style.top=(top+curOff)+"px";
-  $("rhide").style.top=(top+14+10)+"px";Object.assign($("colbg").style,{top:top+"px",height:hgt+"px"});$("sel").style.top=(top+curOff-21)+"px";
+  const top=document.querySelector("header").offsetHeight,bottom=$("days").offsetHeight,W=innerWidth,rh=ribH();document.documentElement.style.setProperty("--dh",bottom+"px");setRH();
+  curOff=Math.round(W/3);$("col").style.top=$("colbg").style.top=top+"px";
+  $("pad").style.width=curOff+"px";$("rib").style.width=TOTAL+"px";$("pad2").style.width=(W-curOff)+"px";
+  Object.assign($("sel").style,{left:(curOff-23)+"px",top:(top+2)+"px",height:(rh-4)+"px"});Object.assign($("cur").style,{left:(curOff-7)+"px",top:(top+rh)+"px"});
+  $("rhide").style.top=(top+(document.documentElement.classList.contains("rhid")?0:rh))+"px";
 }
 /* l'en-tête change de hauteur (chargement, texte, unités) : la colonne et le bouton du ruban suivent, toujours 10 px sous l'en-tête */
-let hdrH=0;try{new ResizeObserver(()=>{const h=document.querySelector("header").offsetHeight;if(h===hdrH)return;hdrH=h;const k=curH;layout();if(P)$("col").scrollTop=yOf(k)}).observe(document.querySelector("header"))}catch(e){}
-const cwPx=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--cw"))||150;
-let raf=0,snapT=0;$("col").onscroll=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>update(hOf($("col").scrollTop)));
-  clearTimeout(snapT);snapT=setTimeout(()=>{const y=$("col").scrollTop;let best=null;for(const r of ROWS)if(best==null||Math.abs(r-y)<Math.abs(best-y))best=r;
-    if(best!=null&&Math.abs(best-y)>1&&Math.abs(best-y)<40)$("col").scrollTo({top:best,behavior:"smooth"})},140)};
-addEventListener("resize",()=>{const h=curH;layout();$("col").scrollTop=yOf(h)});
+let hdrH=0;try{new ResizeObserver(()=>{const h=document.querySelector("header").offsetHeight;if(h===hdrH)return;hdrH=h;const k=curH;layout();if(P)$("col").scrollLeft=yOf(k)}).observe(document.querySelector("header"))}catch(e){}
+const cwPx=()=>0;
+let raf=0,snapT=0;$("col").onscroll=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>update(hOf($("col").scrollLeft)));
+  clearTimeout(snapT);snapT=setTimeout(()=>{const y=$("col").scrollLeft;let best=null;for(const r of ROWS)if(best==null||Math.abs(r-y)<Math.abs(best-y))best=r;
+    if(best!=null&&Math.abs(best-y)>1&&Math.abs(best-y)<40)$("col").scrollTo({left:best,behavior:"smooth"})},140)};
+addEventListener("resize",()=>{const h=curH;layout();$("col").scrollLeft=yOf(h)});
 async function setPlace(p){
   p.lon=wrapLon(+p.lon);p.lat=+(+p.lat).toFixed(4);if(!okLL(p)){$("msg").textContent=tr("Coordonnées invalides","Invalid coordinates");return}
   place=p;setUnits();const id=++seq;store("lieu",p);$("q").value=p.name;$("q").blur();$("sugg").hidden=true;$("msg").textContent="";
@@ -546,8 +541,8 @@ async function setPlace(p){
   loadRadar(p,id).catch(()=>{});
   try{
     let d;try{d=await forecast(p.lat,p.lon,KEYS,20*60e3,0)}catch(e1){if(!/erreur 400/.test(e1.message))throw e1;d=await forecast(p.lat,p.lon,KEYS.slice(0,4),20*60e3,0)}
-    if(id!==seq)return;TZ=d.timezone||TZ;PF=mkPF(TZ);place.tz=TZ;setUnits();P=rows(d,true);fcVer++;if(d.__stale)$("msg").textContent=(!navigator.onLine?tr("Hors connexion : données de ","Offline: data from "):Date.now()<coolEnd()?tr("Limite de requêtes atteinte : données de ","Request limit reached: data from "):tr("Prévisions momentanément indisponibles : données de ","Forecast temporarily unavailable: data from "))+new Date(d.__stale).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+".";await drawRibbon();renderDays();if(!setPlace.done){setPlace.done=1;$("col").scrollTop=yOf(0)}update(hOf($("col").scrollTop));
-  }catch(e){if(id===seq){P=null;$("days").innerHTML="";const c=$("rib").getContext("2d");c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,$("rib").width,$("rib").height);ROWS=[];update(curH);$("msg").textContent=tr("Prévisions indisponibles","Forecast unavailable")+" ("+e.message+")."}}
+    if(id!==seq)return;TZ=d.timezone||TZ;PF=mkPF(TZ);place.tz=TZ;setUnits();P=rows(d,true);fcVer++;if(d.__stale)$("msg").textContent=(!navigator.onLine?tr("Hors connexion : données de ","Offline: data from "):Date.now()<coolEnd()?tr("Limite de requêtes atteinte : données de ","Request limit reached: data from "):tr("Prévisions momentanément indisponibles : données de ","Forecast temporarily unavailable: data from "))+new Date(d.__stale).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+".";await drawRibbon();renderDays();if(!setPlace.done){setPlace.done=1;$("col").scrollLeft=yOf(0)}update(hOf($("col").scrollLeft));
+  }catch(e){if(id===seq){P=null;$("days").innerHTML="";$("rib").replaceChildren();ROWS=[];update(curH);$("msg").textContent=tr("Prévisions indisponibles","Forecast unavailable")+" ("+e.message+")."}}
 }
 map.on("click",async e=>{const p={name:tr("Point choisi","Selected point"),lat:+e.latlng.lat.toFixed(4),lon:+wrapLon(e.latlng.lng).toFixed(4),keep:true};
   const rn=await revName(p.lat,p.lon);if(rn){p.name=rn.name;p.cc=rn.cc}setPlace(p)});
@@ -579,8 +574,8 @@ $("rhide").onclick=()=>{const on=document.documentElement.classList.toggle("rhid
   P0.querySelectorAll("[data-t]").forEach(x=>x.onclick=()=>{tmode=x.dataset.t;try{localStorage.setItem("gw-tunits",tmode)}catch(e){}setUnits();tsegs();if(P){drawRibbon();renderDays();cityMarks.forEach(o=>o.key="");update(curH)}});tsegs();
   P0.querySelectorAll("[data-u]").forEach(x=>x.onclick=()=>{umode=x.dataset.u;try{localStorage.setItem("gw-units",umode)}catch(e){}setUnits();segs();if(P){drawRibbon();renderDays();cityMarks.forEach(o=>o.key="");update(curH)}});segs();
   P0.querySelectorAll("[data-k]").forEach(c=>{const o=c.dataset.o;c.checked=!!O[o][c.dataset.k];c.onchange=()=>{O[o][c.dataset.k]=c.checked?1:0;try{localStorage.setItem(K[o],JSON.stringify(O[o]))}catch(e){}
-    if(o==="r"){CW=ribW();document.documentElement.style.setProperty("--cw",CW+"px")}
-    if(P){const h=curH;if(o==="r"){drawRibbon();layout();$("col").scrollTop=yOf(h)}if(o==="b")renderDays();cityMarks.forEach(o=>o.key="");update(h);pickCities()}}});
+    if(o==="r"){setRH()}
+    if(P){const h=curH;if(o==="r"){drawRibbon();layout();$("col").scrollLeft=yOf(h)}if(o==="b")renderDays();cityMarks.forEach(o=>o.key="");update(h);pickCities()}}});
   $("opt").onclick=e=>{e.stopPropagation();P0.hidden=!P0.hidden};P0.onclick=e=>e.stopPropagation();document.addEventListener("click",()=>P0.hidden=true)})();
 VILLES.push(...MONDE);
 setUnits();
@@ -594,7 +589,7 @@ $("q").oninput=()=>{clearTimeout(typing);const v=$("q").value.trim();if(v.length
 $("q").onkeydown=e=>{if(e.key==="Enter")$("sugg").querySelector("[data-i]")?.click()};
 
 
-layout();$("col").scrollTop=yOf(0);
+layout();$("col").scrollLeft=yOf(0);
 const saved=store("lieu");if(saved&&!saved.gps)setPlace({...saved,keep:false});else locate();
 /* l'appli rouverte depuis l'arrière-plan : « maintenant » est recalculé, prévisions et radar rechargés (au-delà de 10 min) */
 function refreshNow(){if(!place||Date.now()-NOW<10*60e3)return;NOW=Date.now();LIMIT=NOW+168*HR;setPlace.done=0;dayOn="";setPlace({...place,keep:true})}
