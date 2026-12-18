@@ -58,6 +58,7 @@ input[type=search]{flex:1;min-width:0;font:600 15px system-ui;color:var(--weathe
 .leaflet-control-layers{background:rgba(10,56,92,.9)!important;color:var(--weather-text);border:1px solid var(--weather-border)!important;border-radius:16px!important;box-shadow:0 8px 20px #000a!important}
 .leaflet-control-layers-toggle{background:url(assets/icons/layers.svg) center/24px no-repeat!important;width:40px!important;height:40px!important}
 .leaflet-control-layers-expanded{padding:8px 14px;font-size:15px;line-height:2}
+#fcm{position:fixed;z-index:900;right:10px;left:calc(var(--cw) + 46px);bottom:calc(var(--dh,170px) + 40px);width:fit-content;max-width:60vw;margin-left:auto;margin-right:56px;padding:5px 12px;border-radius:14px;background:rgba(10,47,74,.92);font:500 12px system-ui;pointer-events:none}#fcm[hidden]{display:none}
 </style></head><body>
 <div id="map"></div>
 <header><div class="search"><button class="btn" id="opt" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
@@ -91,14 +92,20 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
 const fmt=(x,d=0)=>x==null||isNaN(x)?"–":x.toFixed(d).replace(".",FR?",":".");
 async function getJSON(url){const r=await fetch(url);if(!r.ok){let m="erreur "+r.status;try{const j=await r.json();if(j.reason)m+=" : "+j.reason}catch(e){}throw new Error(m)}return r.json()}
 /* cache des prévisions (Cache API) + pause après une erreur 429 : on ne redemande pas à Open-Meteo ce qu'on a déjà, et on garde les dernières données si la limite est atteinte */
-const CK="gw-api-v1",coolEnd=()=>{try{return+localStorage.getItem("gw-cool")||0}catch(e){return 0}};
-async function cachedJSON(url,ttl){
+const CK="gw-api-v1",coolEnd=()=>{try{return+localStorage.getItem("gw-cool2")||0}catch(e){return 0}};
+/* Open-Meteo refuse plus de 5 requêtes en même temps : file d'attente de 3, le lieu d'abord (0), puis le nuage (1), puis les villes (2) */
+const omQ=[];let omN=0;const pause=ms=>new Promise(ok=>setTimeout(ok,ms));
+function omRun(){while(omN<3&&omQ.length){omQ.sort((a,b)=>a.pr-b.pr||a.n-b.n);const j=omQ.shift();omN++;j.go().then(j.ok,j.ko).finally(()=>{omN--;omRun()})}}
+let omI=0;const omJSON=(url,pr)=>new Promise((ok,ko)=>{omQ.push({pr,n:omI++,ok,ko,go:async()=>{
+  for(let k=0;;k++){if(Date.now()<coolEnd())throw new Error("erreur 429 : limite de requêtes atteinte");
+    try{return await getJSON(url)}catch(e){if(k<4&&/concurrent/i.test(e.message)){await pause(1000*(k+1)+Math.random()*500);continue}throw e}}}});omRun()});
+async function cachedJSON(url,ttl,pr=2){
   let c=null,hit=null;try{c=await caches.open(CK);hit=await c.match(url)}catch(e){}
   const ts=hit?+hit.headers.get("x-gw-ts")||0:0,old=async()=>{if(!hit)return null;try{const d=await hit.clone().json();d.__stale=ts;return d}catch(e){return null}};
   if(hit&&Date.now()-ts<ttl){const d=await old();if(d){delete d.__stale;return d}}
   if(Date.now()<coolEnd()){const d=await old();if(d)return d;throw new Error("erreur 429 : limite de requêtes atteinte, réessayez plus tard")}
-  try{const d=await getJSON(url);try{await c?.put(url,new Response(JSON.stringify(d),{headers:{"content-type":"application/json","x-gw-ts":String(Date.now())}}))}catch(e){}return d}
-  catch(e){if(/erreur 429/.test(e.message)){try{localStorage.setItem("gw-cool",String(Date.now()+15*60e3))}catch(_){}}const d=await old();if(d)return d;throw e}
+  try{const d=await omJSON(url,pr);try{await c?.put(url,new Response(JSON.stringify(d),{headers:{"content-type":"application/json","x-gw-ts":String(Date.now())}}))}catch(e){}return d}
+  catch(e){if(/erreur 429/.test(e.message)){try{if(Date.now()>=coolEnd()&&!/concurrent/i.test(e.message))localStorage.setItem("gw-cool2",String(Date.now()+(/minute/i.test(e.message)?61e3:15*60e3)))}catch(_){}}const d=await old();if(d)return d;throw e}
 }
 const wrapLon=x=>+(((x+540)%360)-180).toFixed(4),okLL=p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90;
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
@@ -114,8 +121,8 @@ const KEYS=["ecmwf_ifs025","ecmwf_aifs025_single","gfs_global","icon_global","ge
 const API="https://api.open-meteo.com/v1/forecast?timezone=auto";
 const HV="temperature_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m",DV="temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant";
 /* deux requêtes plus légères qu'une : l'horaire n'est utile que sur 7 jours, le journalier va jusqu'à 15 */
-async function forecast(lat,lon,ks,ttl){const b=API+`&latitude=${lat}&longitude=${lon}&models=${ks}`;
-  const [h,d]=await Promise.all([cachedJSON(b+`&forecast_days=8&hourly=${HV}`,ttl),cachedJSON(b+`&forecast_days=15&daily=${DV}`,ttl)]);
+async function forecast(lat,lon,ks,ttl,pr){const b=API+`&latitude=${lat}&longitude=${lon}&models=${ks}`;
+  const [h,d]=await Promise.all([cachedJSON(b+`&forecast_days=8&hourly=${HV}`,ttl,pr),cachedJSON(b+`&forecast_days=15&daily=${DV}`,ttl,pr)]);
   return{...d,hourly:h.hourly,__stale:h.__stale||d.__stale}}
 const vals=(o,n,i)=>{const a=KEYS.map(k=>o[n+"_"+k]?.[i]).filter(v=>v!=null);if(a.length)return a;const b=o[n]?.[i];return b!=null?[b]:[]};
 const mean=v=>v.length?v.reduce((a,b)=>a+b,0)/v.length:null;
@@ -365,14 +372,14 @@ async function loadCloud(){
   const g=FC.g=fcGrid(),todo=[];
   for(let j=g.j0;j<=g.j1;j++)for(let i=g.i0;i<=g.i1;i++){const k=fcKey(g.st,i,j),p=FC.pts.get(k);if(!FC.busy.has(k)&&!(p&&Date.now()-p.ts<3*HR))todo.push([k,+(j*g.st).toFixed(2),wrapLon(i*g.st)])}
   if(!todo.length||Date.now()<FC.fail)return;
-  todo.forEach(p=>FC.busy.add(p[0]));
-  try{const ks=KEYS.slice(0,4),d=[].concat(await cachedJSON(`https://api.open-meteo.com/v1/forecast?timezone=GMT&forecast_days=8&hourly=precipitation&models=${ks}&latitude=${todo.map(p=>p[1])}&longitude=${todo.map(p=>p[2])}`,3*HR));
+  todo.forEach(p=>FC.busy.add(p[0]));cloudMsg();
+  try{const ks=KEYS.slice(0,4),d=[].concat(await cachedJSON(`https://api.open-meteo.com/v1/forecast?timezone=GMT&forecast_days=8&hourly=precipitation&models=${ks}&latitude=${todo.map(p=>p[1])}&longitude=${todo.map(p=>p[2])}`,3*HR,1));
     d.forEach((x,n)=>{if(!todo[n]||!x?.hourly)return;const h=x.hourly;
       /* précipitations données pour l'heure écoulée : même décalage d'une heure que dans rows() */
       const r=Float32Array.from(h.time,(_,i)=>mean(vals(h,"precipitation",i+1))??NaN);FC.pts.set(todo[n][0],{t0:Date.parse(h.time[0]+"Z"),r,ts:Date.now()})});
     while(FC.pts.size>900)FC.pts.delete(FC.pts.keys().next().value)
-  }catch(e){FC.fail=Date.now()+60e3}
-  todo.forEach(p=>FC.busy.delete(p[0]));FC.key="";showCloud(NOW+curH*HR);
+  FC.err=""}catch(e){FC.err=e.message;FC.fail=Math.max(Date.now()+15e3,coolEnd()+1e3);clearTimeout(FC.tm);FC.tm=setTimeout(loadCloud,FC.fail-Date.now()+100)}
+  todo.forEach(p=>FC.busy.delete(p[0]));FC.key="";showCloud(NOW+curH*HR);cloudMsg();
 }
 /* à 14 h : pluie de 14 h à 15 h, comme sur les cartes des villes */
 const fcAt=(p,t)=>{if(!p)return NaN;const x=(t-p.t0)/HR,i=Math.floor(x),k=x-i,a=p.r[Math.max(0,i)],b=p.r[i+1];return a+(b-a)*k};
@@ -380,6 +387,8 @@ const fcAt=(p,t)=>{if(!p)return NaN;const x=(t-p.t0)/HR,i=Math.floor(x),k=x-i,a=
 const mit=a=>{a=Math.abs(a);return a<1?(7*a**3-12*a*a+16/3)/6:a<2?(-7/3*a**3+12*a*a-20*a+32/3)/6:0},bsp=f=>[mit(1+f),mit(f),mit(1-f),mit(2-f)];
 const FCC=[];for(let d=-10;d<=65;d+=.25)FCC.push(palAt(PAL,d).map(Math.round));
 const mercY=la=>Math.log(Math.tan(Math.PI/4+la*Math.PI/360)),mercLat=y=>(2*Math.atan(Math.exp(y))-Math.PI/2)*180/Math.PI;
+function cloudMsg(){let m=$("fcm");if(!m){m=document.createElement("div");m.id="fcm";document.body.appendChild(m)}
+  const h=curH,on=h>2&&NOW+h*HR<LIMIT&&!FC.lay;m.textContent=!on?"":FC.busy.size?tr("Nuage : chargement…","Rain cloud: loading…"):FC.err?tr("Nuage indisponible, nouvel essai automatique · ","Rain cloud unavailable, retrying · ")+FC.err:"";m.hidden=!m.textContent}
 function hideCloud(){if(FC.lay){FC.lay.remove();FC.lay=null;FC.key=""}}
 function showCloud(t){
   const h=(t-NOW)/HR;if(h<=2||t>LIMIT)return hideCloud();
@@ -444,19 +453,19 @@ function pickCities(){
   update(curH);
   const todo=cityMarks.map(o=>o.c).filter(c=>!cityData[c[0]]&&!cityBusy.has(c[0]));
   todo.forEach(c=>cityBusy.add(c[0]));
-  (async()=>{let n=0;const worker=async()=>{while(n<todo.length){const c=todo[n++];
+  (async()=>{let n=0,bad=false;const worker=async()=>{while(n<todo.length){const c=todo[n++];
     try{const d=await forecast(c[1],c[2],KEYS.slice(0,4),60*60e3);
-      cityData[c[0]]=rows(d,true);cityMarks.forEach(o=>o.key="");update(curH)}catch(e){}
+      cityData[c[0]]=rows(d,true);cityMarks.forEach(o=>o.key="");update(curH)}catch(e){bad=true}
     cityBusy.delete(c[0])}};
-    await Promise.all([worker(),worker(),worker()])})();
+    await Promise.all([worker(),worker(),worker()]);if(bad){clearTimeout(cityRetry);cityRetry=setTimeout(pickCities,Math.max(15e3,coolEnd()-Date.now()+1500))}})();
 }
-let cityTimer=0;
+let cityTimer=0,cityRetry=0;
 map.on("moveend",()=>{clearTimeout(cityTimer);cityTimer=setTimeout(pickCities,700)});
 
 /* l'en-tête répond en une phrase pour l'instant sous le curseur */
 function update(h){
   curH=h;const t=NOW+h*HR,today=dayOf(P,t),v=valueAt(P,t,LIMIT),rad=Math.abs(h)<=2.25?showRadar(t):(showRadar(t),null);
-  showCloud(t);
+  showCloud(t);cloudMsg();
   const when=Math.abs(h)<=2?local(t).slice(11,16)+(h<-.05?tr(" · radar observé"," · radar observed"):h>.05?tr(" · estimation radar"," · radar estimate"):tr(" · maintenant"," · now")):
     v?.daily?dayName(t,{weekday:"long",day:"numeric",month:"long"}):dayName(t,{weekday:"long",day:"numeric"})+" · "+local(t).slice(11,13)+(FR?" h":":00");
   let sky="",trust="";
@@ -517,7 +526,7 @@ async function setPlace(p){
   if(!p.keep){map.setView([p.lat,p.lon],7.5,{animate:false});map.panBy([-Math.round(cwPx()/2),-70],{animate:false})}else pickCities();
   loadRadar(p,id).catch(()=>{});
   try{
-    let d;try{d=await forecast(p.lat,p.lon,KEYS,20*60e3)}catch(e1){if(!/erreur 400/.test(e1.message))throw e1;d=await forecast(p.lat,p.lon,KEYS.slice(0,4),20*60e3)}
+    let d;try{d=await forecast(p.lat,p.lon,KEYS,20*60e3,0)}catch(e1){if(!/erreur 400/.test(e1.message))throw e1;d=await forecast(p.lat,p.lon,KEYS.slice(0,4),20*60e3,0)}
     if(id!==seq)return;TZ=d.timezone||TZ;PF=mkPF(TZ);place.tz=TZ;setUnits();P=rows(d,true);if(d.__stale)$("msg").textContent=(!navigator.onLine?tr("Hors connexion : données de ","Offline: data from "):Date.now()<coolEnd()?tr("Limite de requêtes atteinte : données de ","Request limit reached: data from "):tr("Prévisions momentanément indisponibles : données de ","Forecast temporarily unavailable: data from "))+new Date(d.__stale).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+".";await drawRibbon();renderDays();if(!setPlace.done){setPlace.done=1;$("col").scrollTop=yOf(0)}update(hOf($("col").scrollTop));
   }catch(e){if(id===seq){P=null;$("days").innerHTML="";const c=$("rib").getContext("2d");c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,$("rib").width,$("rib").height);ROWS=[];update(curH);$("msg").textContent=tr("Prévisions indisponibles","Forecast unavailable")+" ("+e.message+")."}}
 }
