@@ -1,2 +1,2 @@
 {"name":"Golf Weather","short_name":"Golf Weather","start_url":"./","scope":"./","display":"standalone","background_color":"#0a2f4a","theme_color":"#1a4f8c",
- "icons":[{"src":"assets/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"assets/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"assets/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
+ "icons":[{"src":"assets/gw-icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"assets/gw-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"assets/gw-icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
