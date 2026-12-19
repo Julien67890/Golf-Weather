@@ -50,4 +50,6 @@ Les prévisions sont une estimation issue de modèles météo. Renseignez-vous a
 - Test fermé : 12 testeurs pendant 14 jours avant la production (compte personnel récent).
 
 ## Visuels dans ce dossier
-- icon-512.png, feature-graphic-1024x500.png, screenshot-1-wind-ribbon.png (maquette avec données de test, à refaire avec la vraie météo).
+- `en-US/` et `fr-FR/` : icon-512.png, feature-graphic-1024x500.png, screenshot-1 à 4.png (1080 x 1920), légendes dans la langue de la fiche.
+- Les captures sont l'interface réelle de l'appli avec des données météo de démonstration et un fond de carte stylisé (pas une vraie image satellite). À remplacer par de vraies captures de téléphone dès que possible.
+- `tools/` : scripts qui régénèrent les captures (shots.py, avec mock.py) et les visuels (compose.py).
