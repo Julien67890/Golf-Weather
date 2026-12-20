@@ -13,7 +13,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--weather-bg);colo
 #map{position:fixed;inset:0;background:var(--weather-bg)}#map.nat .leaflet-tile-pane{filter:brightness(.93) saturate(1.45)}#map.sat .leaflet-tile-pane{filter:brightness(.85) saturate(.9)}
 header{position:fixed;z-index:1100;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) 12px 10px;background-image:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,0) 45%),linear-gradient(90deg,rgba(0,0,0,.28) 0,rgba(0,0,0,.14) 55%,rgba(0,0,0,0) 90%),linear-gradient(180deg,rgba(40,120,190,.16) 0,rgba(18,88,150,.34) 50%,rgba(10,58,92,.78) 100%),var(--scene,none);background-position:0 0,0 0,0 0,78% center;background-size:100% 100%,100% 100%,100% 100%,cover;background-repeat:no-repeat;background-color:#1f5f99;border-bottom:1px solid rgba(190,230,255,.55);box-shadow:0 8px 22px #0007}
 .search{display:flex;gap:8px;position:relative;z-index:10}
-.btn{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:16px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.45);box-shadow:0 4px 14px #0003;backdrop-filter:blur(12px);color:#fff;cursor:pointer;padding:0}#gps img{filter:hue-rotate(-75deg) saturate(1.2)}.btn img{width:23px;height:23px}html.rhid{--rh:0px!important}html.rhid #col,html.rhid #colbg,html.rhid #sel,html.rhid #cur{display:none}
+.btn{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:16px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.45);box-shadow:0 4px 14px #0003;backdrop-filter:blur(12px);color:#fff;cursor:pointer;padding:0}#gps img{filter:hue-rotate(-75deg) saturate(1.2)}.btn img{width:23px;height:23px}html.rhid{--rh:0px!important}html.rhid #col,html.rhid #colbg,html.rhid #sel,html.rhid #cur,html.rhid #play{display:none}
+#play{position:fixed;z-index:960;left:10px;width:38px;height:38px;border-radius:14px}#play svg{width:18px;height:18px}#play .ps{display:none}#play.on .pl{display:none}#play.on .ps{display:block}
 #rhide{position:fixed;z-index:870;left:10px;width:46px;height:24px;border-radius:0 0 14px 14px;border:1px solid var(--weather-border);border-top:0;background:rgba(10,56,92,.85);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer;backdrop-filter:blur(8px)}
 #rhide svg{width:16px;height:16px;transform:rotate(90deg);transition:transform .2s}html.rhid #rhide svg{transform:rotate(270deg)}
 #optp{position:absolute;left:0;width:240px;max-height:calc(100dvh - 70px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;top:48px;z-index:20;padding:8px 10px;border-radius:14px;background:rgba(9,48,76,.97);border:1px solid var(--weather-border);box-shadow:0 12px 30px #000a;font:600 13px system-ui}
@@ -76,7 +77,7 @@ document.getElementById("splash").onclick=splashOff;setTimeout(splashOff,8000);
 <button class="btn" id="gps" aria-label="My location"><img src="assets/icons/pin.svg" alt=""></button><div id="sugg" hidden></div></div>
 <div id="msg"></div><div id="say"><div class="txt"><b>Loading…</b></div></div></header>
 <button id="rhide" aria-label="Hide strip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div id="colbg"></div><div id="sel"></div><div id="col"><div id="pad"></div><div id="rib"></div><div id="pad2"></div></div>
-<div id="cur"></div>
+<button class="btn" id="play" aria-label="Play"><svg class="pl" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg><svg class="ps" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg></button><div id="cur"></div>
 <nav id="days" aria-label="Next 14 days"></nav>
 <script src="villes.js?v=12"></script><script src="monde.js"></script>
 <script>
@@ -229,7 +230,7 @@ const IMG={};
 const iconReady=Promise.all(["sun","partly-cloudy","cloudy","night","shower","shower-night","rain","heavy-rain","storm","hail","snow","fog","drizzle","cloud-night"].map(n=>new Promise(ok=>{const i=new Image();i.onload=i.onerror=ok;i.src=`assets/icons/${n}.svg`;IMG[n]=i})));
 
 /* le ruban */
-let P=null,LIMIT=NOW+168*HR;
+let P=null,LIMIT=NOW+168*HR,playing=false,playRaf=0,playX=0,playT=0;
 const OPT=(()=>{try{return{sky:1,temp:1,wind:1,rain:1,agree:1,...JSON.parse(localStorage.getItem("gw-rib")||"{}")}}catch(e){return{sky:1,temp:1,wind:1,rain:1,agree:1}}})();
 const ld=(k,d)=>{try{return{...d,...JSON.parse(localStorage.getItem(k)||"{}")}}catch(e){return d}};
 const OPM=ld("gw-map",{sky:1,temp:1,rain:1,wind:1,agree:1}),OPB=ld("gw-bar",{sky:1,temp:1,rain:1,agree:1,wind:1});
@@ -538,6 +539,7 @@ function layout(){
   curOff=Math.round(W/3);$("col").style.top=$("colbg").style.top=top+"px";
   $("pad").style.width=curOff+"px";$("rib").style.width=TOTAL+"px";$("pad2").style.width=(W-curOff)+"px";
   Object.assign($("sel").style,{left:(curOff-23)+"px",top:(top+2)+"px",height:(rh-4)+"px"});Object.assign($("cur").style,{left:(curOff-7)+"px",top:(top+rh)+"px"});
+  $("play").style.top=(top+6)+"px";
   $("rhide").style.top=(top+(document.documentElement.classList.contains("rhid")?0:rh))+"px";
 }
 /* l'en-tête change de hauteur (chargement, texte, unités) : la colonne et le bouton du ruban suivent, toujours 10 px sous l'en-tête */
@@ -550,7 +552,7 @@ addEventListener("resize",()=>{const h=curH;layout();$("col").scrollLeft=yOf(h)}
 async function setPlace(p){
   p.lon=wrapLon(+p.lon);p.lat=+(+p.lat).toFixed(4);if(!okLL(p)){$("msg").textContent=tr("Coordonnées invalides","Invalid coordinates");return}
   place=p;setUnits();const id=++seq;store("lieu",p);$("q").value=p.name;$("q").blur();$("sugg").hidden=true;$("msg").textContent="";
-  radar=null;rmeta=null;over?.remove();over=null;meMark?.remove();
+  playStop();radar=null;rmeta=null;over?.remove();over=null;meMark?.remove();
   meMark=L.marker([p.lat,p.lon],{zIndexOffset:1000,interactive:false,icon:L.divIcon({className:"me",iconSize:[170,96],iconAnchor:[85,94],html:`<div class="card hl"><span>…</span></div><svg viewBox="0 0 34 42"><path d="M17 40S3 25 3 15a14 14 0 1 1 28 0c0 10-14 25-14 25Z" fill="#D93632" stroke="#fff" stroke-width="3"/><circle cx="17" cy="15" r="5.5" fill="#fff"/></svg>`})}).addTo(map);
   if(!p.keep){map.setView([p.lat,p.lon],7.5,{animate:false});map.panBy([-Math.round(cwPx()/2),-70],{animate:false})}else pickCities();
   radOut=false;loadRadar(p,id).catch(()=>{if(id===seq){radOut=true;update(curH)}});
@@ -607,6 +609,24 @@ $("q").onkeydown=e=>{if(e.key==="Enter")$("sugg").querySelector("[data-i]")?.cli
 layout();$("col").scrollLeft=yOf(0);
 const saved=store("lieu");if(saved&&!saved.gps)setPlace({...saved,keep:false});else locate();
 /* l'appli rouverte depuis l'arrière-plan : « maintenant » est recalculé, prévisions et radar rechargés (au-delà de 10 min) */
+/* lecture automatique : fait défiler le ruban (donc le radar et les nuages) ; s'arrête au toucher, à la fin ou en changeant de lieu */
+const PLAY_SPEED=COLW*2;/* 2 colonnes par seconde */
+function playStop(){playing=false;cancelAnimationFrame(playRaf);$("play").classList.remove("on");$("play").setAttribute("aria-label","Play")}
+function playStep(now){
+  if(!playing)return;const col=$("col"),end=yOf(168),dt=Math.min(.1,(now-playT)/1e3);playT=now;
+  /* si l'utilisateur a bougé le ruban lui-même, on repart de là */
+  if(Math.abs(col.scrollLeft-playX)>2)playX=col.scrollLeft;
+  playX=Math.min(end,playX+PLAY_SPEED*dt);col.scrollLeft=playX;
+  if(playX>=end){playStop();return}
+  playRaf=requestAnimationFrame(playStep)}
+function playStart(){
+  if(!P||!ROWS.length)return;const col=$("col"),end=yOf(168);
+  if(col.scrollLeft>=end-COLW)col.scrollLeft=yOf(-2);/* au bout : on recommence 2 h avant maintenant */
+  playX=col.scrollLeft;playT=performance.now();playing=true;$("play").classList.add("on");$("play").setAttribute("aria-label","Pause");playRaf=requestAnimationFrame(playStep)}
+$("play").onclick=()=>playing?playStop():playStart();
+["touchstart","pointerdown","wheel"].forEach(e=>$("col").addEventListener(e,playStop,{passive:true}));
+$("days").addEventListener("click",playStop);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)playStop()});
 function refreshNow(){if(!place||Date.now()-NOW<10*60e3)return;NOW=Date.now();LIMIT=NOW+168*HR;setPlace.done=0;dayOn="";setPlace({...place,keep:true})}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshNow()});
 addEventListener("pageshow",refreshNow);
